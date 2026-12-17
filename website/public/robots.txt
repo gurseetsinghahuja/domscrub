@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://domscrub.tech/sitemap.xml
+Sitemap: https://domscrub.tech/sitemap-index.xml

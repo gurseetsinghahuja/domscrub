@@ -1,0 +1,167 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+const articleSchema = {
+  '@type': 'TechArticle',
+  headline: 'Installing and Running Offline MV3 Extensions in Pure Chromium, Ungoogled-Chromium, Brave, and Chrome',
+  url: 'https://domscrub.tech/chromium/',
+  author: { '@id': 'https://domscrub.tech/about/#gurseet-singh' },
+  publisher: { '@id': 'https://domscrub.tech/#organization' },
+  description:
+    'Technical guide explaining why extensions break in Pure Chromium and Ungoogled-Chromium (chrome.identity lock-in, chrome.storage.sync, MIME flags) and how DOMScrub runs 100% Google-free.',
+};
+---
+<BaseLayout
+  title="MV3 Extensions in Pure & Ungoogled-Chromium | DOMScrub"
+  description="Learn why Chrome extensions fail in Pure Chromium and Ungoogled-Chromium, how #extension-mime-request-handling works, and why DOMScrub runs 100% Google-free."
+  canonicalPath="/chromium/"
+  ogType="article"
+  extraSchemas={[articleSchema]}
+>
+  <section class="tool-intro">
+    <h1>Running Offline MV3 Extensions in Pure Chromium, Ungoogled-Chromium, Brave &amp; Chrome</h1>
+    <p>
+      Many Linux, BSD, macOS, and Windows developers run open-source Chromium or Ungoogled-Chromium builds specifically to avoid background account telemetry. Yet installing popular screenshot or redaction extensions from the Chrome Web Store often produces silent service-worker crashes because those extensions depend on proprietary Google account subsystems.
+    </p>
+  </section>
+
+  <section class="section-block">
+    <h2>Why Most Store Extensions Break Inside Pure Chromium</h2>
+    <p>
+      Open-source Chromium compiles the Blink rendering engine and V8 JavaScript runtime without closed-source Google Chrome sync credentials or OAuth client keys. Extensions that call proprietary identity endpoints during background startup fail immediately when no signed-in Google profile exists in the browser binary.
+    </p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Browser Subsystem</th>
+            <th>Typical Commercial Extension</th>
+            <th>Failure in Pure / Ungoogled Chromium</th>
+            <th>DOMScrub MV3 Architecture</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>chrome.identity</code></td>
+            <td>Calls <code>getAuthToken()</code> on install</td>
+            <td>Throws runtime OAuth error &amp; blocks UI</td>
+            <td><strong>Never requested or imported</strong></td>
+          </tr>
+          <tr>
+            <td><code>chrome.storage.sync</code></td>
+            <td>Syncs preferences via Google servers</td>
+            <td>Disabled or silently stalls in Ungoogled builds</td>
+            <td><strong>100% local <code>chrome.storage.local</code> &amp; IndexedDB</strong></td>
+          </tr>
+          <tr>
+            <td><code>chrome.gcm</code> / Push</td>
+            <td>Cloud push &amp; remote feature flags</td>
+            <td>No Google Cloud Messaging endpoint present</td>
+            <td><strong>Zero push listeners or remote flags</strong></td>
+          </tr>
+          <tr>
+            <td><strong>Network CSP</strong></td>
+            <td>External analytics &amp; license pings</td>
+            <td>Blocked by local firewall or host rules</td>
+            <td><strong>Hardened <code>connect-src 'none'</code></strong></td>
+          </tr>
+          <tr>
+            <td><strong>Host Permissions</strong></td>
+            <td>Requests broad <code>&lt;all_urls&gt;</code> access</td>
+            <td>Triggers permanent read-all-data warning</td>
+            <td><strong>Click-scoped <code>activeTab</code> + <code>scripting</code></strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section-block">
+    <h2>Step-by-Step Installation Across Chromium &amp; Gecko Browsers</h2>
+    <p>
+      DOMScrub delivers identical offline scroll capture, live DOM PII coordinate scanning, Smart-PDF pagination, HAR session sanitization, and binary EXIF GPS stripping across every standards-compliant desktop browser without separate closed-source helper binaries. Follow the exact unpacked or signed archive installation procedure for your daily browser environment below.
+    </p>
+
+    <div class="grid-2">
+      <article class="card card-highlight">
+        <div class="card-meta-line"><span>Unpacked / Release ZIP</span></div>
+        <h3>Pure Chromium &amp; Ungoogled-Chromium (Recommended)</h3>
+        <p>
+          Download the verifiable release archive from GitHub Releases or clone the MIT monorepo directly so you can audit every readable JavaScript module locally before loading it into your browser profile.
+        </p>
+        <ol style="color: var(--text-secondary); font-size: 1rem; padding-left: 1.25rem; line-height: 1.65;">
+          <li>Download and extract <code>domscrub-chromium-v1.0.0.zip</code> (or clone the repository and locate the <code>extension/</code> folder).</li>
+          <li>Navigate to <code>chrome://extensions</code> in your address bar.</li>
+          <li>Enable the <strong>Developer mode</strong> switch in the top-right corner.</li>
+          <li>Click <strong>Load unpacked</strong> and select the extracted archive directory (or <code>extension/</code> when loading from Git).</li>
+        </ol>
+      </article>
+
+      <article class="card">
+        <div class="card-meta-line"><span>Direct CRX Handling Flag</span></div>
+        <h3>Enabling CRX Prompts in Ungoogled-Chromium</h3>
+        <p>
+          Ungoogled-Chromium disables direct <code>.crx</code> MIME installation by default to prevent drive-by extension prompts. If you prefer installing signed <code>.crx</code> packages directly, toggle its built-in flag first.
+        </p>
+        <ol style="color: var(--text-secondary); font-size: 1rem; padding-left: 1.25rem; line-height: 1.65;">
+          <li>Open <code>chrome://flags/#extension-mime-request-handling</code> in a new tab.</li>
+          <li>Change the dropdown setting to <strong>Always prompt for install</strong> (or download the <code>.crx</code> and drag it onto <code>chrome://extensions</code>).</li>
+          <li>Relaunch Chromium when prompted and verify <code>connect-src 'none'</code> under extension details.</li>
+        </ol>
+      </article>
+
+      <article class="card">
+        <div class="card-meta-line"><span>Standard Chromium Browsers</span></div>
+        <h3>Google Chrome, Brave, Microsoft Edge &amp; Vivaldi</h3>
+        <p>
+          Brave, Chrome, Edge, and Vivaldi install DOMScrub either in one click from the Chrome Web Store or via unpacked Developer Mode from our GitHub release archive. Because DOMScrub avoids <code>&lt;all_urls&gt;</code>, the browser grants page access strictly when you click the toolbar icon.
+        </p>
+      </article>
+
+      <article class="card">
+        <div class="card-meta-line"><span>Gecko Manifest V3</span></div>
+        <h3>Mozilla Firefox &amp; LibreWolf</h3>
+        <p>
+          Our packaging script generates a dedicated Firefox MV3 bundle declaring <code>browser_specific_settings.gecko</code> without service-worker incompatibilities. Load the Firefox build via <code>about:debugging#/runtime/this-firefox</code> for local testing or install the signed add-on archive.
+        </p>
+      </article>
+    </div>
+  </section>
+
+  <section class="section-block">
+    <h2>How to Audit Any MV3 Extension Manifest Locally in 30 Seconds</h2>
+    <p>
+      Before trusting any privacy or screenshot extension with online banking portals, healthcare records, payroll dashboards, or production cloud consoles, open its extracted <code>manifest.json</code> file in a plain text editor. Verify these three non-negotiable security boundaries directly inside the package manifest before enabling the extension.
+    </p>
+
+    <div class="code-header">
+      <span>extension/manifest.json (Verified DOMScrub Security Policy)</span>
+      <button
+        type="button"
+        class="copy-btn"
+        data-copy-text='"permissions": ["activeTab", "scripting", "storage", "unlimitedStorage", "downloads"]'
+      >
+        Copy
+      </button>
+    </div>
+    <pre><code>&#123;
+  "manifest_version": 3,
+  "name": "DOMScrub: Offline PII Redactor, Full Page Screenshot &amp; PDF",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage",
+    "unlimitedStorage",
+    "downloads"
+  ],
+  "content_security_policy": &#123;
+    "extension_pages": "default-src 'self'; script-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; connect-src 'none'; object-src 'none'"
+  &#125;
+&#125;</code></pre>
+
+    <p>
+      Notice the complete absence of <code>host_permissions</code>, <code>&lt;all_urls&gt;</code>, <code>cookies</code>, <code>webRequest</code>, and <code>identity</code>. Combined with <code>connect-src 'none'</code>, the browser kernel itself blocks <code>fetch()</code>, <code>XMLHttpRequest</code>, <code>WebSocket</code>, and <code>navigator.sendBeacon()</code> from ever opening an outbound socket from extension pages.
+    </p>
+  </section>
+</BaseLayout>

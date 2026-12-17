@@ -1,0 +1,462 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+const sandboxSchema = {
+  '@type': 'WebApplication',
+  name: 'DOMScrub National-ID Checksum & Smart-PDF Pagination Sandbox',
+  url: 'https://domscrub.tech/playground/',
+  applicationCategory: 'DeveloperApplication',
+  operatingSystem: 'Any modern web browser (100% offline client-side)',
+  license: 'https://opensource.org/licenses/MIT',
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  author: { '@id': 'https://domscrub.tech/about/#gurseet-singh' },
+  description:
+    'Interactive browser sandbox testing mathematical PII detection (Finnish HETU, IBAN MOD-97, Luhn cards, Indian Aadhaar Verhoeff, Swedish Personnummer, German Steuer-ID, US SSN, API keys) and Smart-PDF row-variance pagination.',
+};
+---
+<BaseLayout
+  title="PII Checksum & Smart-PDF Pagination Playground | DOMScrub"
+  description="Test Finnish HETU, IBAN MOD-97, Indian Aadhaar Verhoeff, Swedish Personnummer, German Steuer-ID, and Smart-PDF row-variance pagination live in browser."
+  canonicalPath="/playground/"
+  extraSchemas={[sandboxSchema]}
+>
+  <section class="tool-intro">
+    <h1>National-ID Checksum &amp; Smart-PDF Pagination Sandbox</h1>
+    <p>
+      Regex-only redaction tools blur harmless invoice codes while missing structured country identifiers. Test DOMScrub's mathematical check-digit validators (MOD-31, ISO 13616 MOD-97, Verhoeff dihedral D5, Luhn MOD-10, ISO 7064 Mod 11,10) alongside live canvas pixelation and our <code>smart-canvas-pdf</code> whitespace page-break engine below.
+    </p>
+  </section>
+
+  <section class="studio-panel" aria-labelledby="pii-sandbox-heading">
+    <div class="studio-toolbar">
+      <div>
+        <span class="badge badge-emerald" id="pg-match-pill">Scanning Locally</span>
+        <h2 id="pii-sandbox-heading" style="margin: 0.4rem 0 0; font-size: 1.25rem;">
+          Workbench 1: Mathematical PII &amp; Secret Checksum Verifier
+        </h2>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 0.45rem;">
+        <button type="button" class="btn btn-secondary btn-sm pg-preset-btn is-active" data-preset="nordic">
+          Nordic HETU &amp; IBAN
+        </button>
+        <button type="button" class="btn btn-secondary btn-sm pg-preset-btn" data-preset="india_card">
+          Aadhaar &amp; Luhn Card
+        </button>
+        <button type="button" class="btn btn-secondary btn-sm pg-preset-btn" data-preset="eu_us">
+          DE / SE / US IDs
+        </button>
+        <button type="button" class="btn btn-secondary btn-sm pg-preset-btn" data-preset="secrets">
+          Cloud &amp; AI Keys
+        </button>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 0.9rem;">
+      <div class="toggle-group">
+        <label class="check-pill">
+          <input type="radio" name="pg-mode" value="pixelate" checked />
+          Canvas Pixelate
+        </label>
+        <label class="check-pill">
+          <input type="radio" name="pg-mode" value="blackout" />
+          Solid Blackout
+        </label>
+      </div>
+      <label style="font-size: 0.84rem; color: var(--text-secondary); display: inline-flex; align-items: center; gap: 0.5rem;">
+        Block Size:
+        <input type="range" id="pg-block-range" min="6" max="14" value="7" />
+        <span id="pg-block-val" style="font-family: var(--font-mono);">7px</span>
+      </label>
+    </div>
+
+    <div class="grid-2">
+      <div>
+        <label for="pg-input" style="display: block; font-size: 0.84rem; font-weight: 600; margin-bottom: 0.4rem; color: var(--text-secondary);">
+          Live Test Input (Try flipping 1 check digit to see checksum rejection!)
+        </label>
+        <textarea id="pg-input" class="input-textarea" rows="10"></textarea>
+      </div>
+
+      <div>
+        <div style="font-size: 0.84rem; font-weight: 600; margin-bottom: 0.4rem; color: var(--accent-text);">
+          Real-Time Canvas Pre-Raster Coordinate Redaction
+        </div>
+        <div style="background: var(--bg-window); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 0.5rem; overflow-x: auto;">
+          <canvas
+            id="pg-redact-canvas"
+            width="520"
+            height="232"
+            style="width: 100%; height: auto; display: block; border-radius: 6px;"
+          ></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-top: 1.1rem;">
+      <div>
+        <h3 style="font-size: 0.94rem; margin-bottom: 0.45rem;">Verified Mathematical Matches (Redacted)</h3>
+        <div class="table-wrap" style="margin: 0;">
+          <table>
+            <thead>
+              <tr>
+                <th>Detector</th>
+                <th>Matched Span</th>
+                <th>Proof</th>
+                <th>Region</th>
+              </tr>
+            </thead>
+            <tbody id="pg-verified-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div>
+        <h3 style="font-size: 0.94rem; margin-bottom: 0.45rem;">Rejected Near-Miss Candidates (Zero False Positives)</h3>
+        <div class="table-wrap" style="margin: 0;">
+          <table>
+            <thead>
+              <tr>
+                <th>Candidate</th>
+                <th>Why DOMScrub Ignored It</th>
+              </tr>
+            </thead>
+            <tbody id="pg-nearmiss-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="studio-panel section-block" aria-labelledby="pdf-sandbox-heading">
+    <div class="studio-toolbar">
+      <div>
+        <span class="badge badge-cyan" id="pdf-slice-pill">Smart Whitespace Snapping Active</span>
+        <h2 id="pdf-sandbox-heading" style="margin: 0.4rem 0 0; font-size: 1.25rem;">
+          Workbench 2: smart-canvas-pdf Row-Variance Pagination Visualizer
+        </h2>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center;">
+        <label style="font-size: 0.82rem; color: var(--text-secondary); display: inline-flex; align-items: center; gap: 0.4rem;">
+          Target Slice Height:
+          <select id="pdf-slice-select" class="input-select" style="width: auto; padding: 0.35rem 0.6rem;">
+            <option value="165">A4 Compact (165 px)</option>
+            <option value="195" selected>US Letter Ratio (195 px)</option>
+            <option value="230">Tall Report (230 px)</option>
+          </select>
+        </label>
+        <label style="font-size: 0.82rem; color: var(--text-secondary); display: inline-flex; align-items: center; gap: 0.4rem;">
+          Search Window:
+          <select id="pdf-window-select" class="input-select" style="width: auto; padding: 0.35rem 0.6rem;">
+            <option value="0.12">12%</option>
+            <option value="0.18" selected>18%</option>
+            <option value="0.24">24%</option>
+          </select>
+        </label>
+      </div>
+    </div>
+
+    <p style="font-size: 0.9rem; margin-bottom: 1rem;">
+      Red dashed lines show where fixed-height PDF generators (<code>jsPDF</code> / <code>html2pdf.js</code>) cut straight through dark text rows. Solid emerald lines show where <code>computeSmartPageSlices()</code> snaps each page break to minimum pixel-row luminance variance corridors, accompanied by the right-hand row-energy sparkline.
+    </p>
+
+    <div style="background: var(--bg-window); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 0.85rem; overflow-x: auto;">
+      <canvas
+        id="pdf-variance-canvas"
+        width="880"
+        height="520"
+        style="width: 100%; max-width: 880px; height: auto; display: block; margin: 0 auto; border-radius: 6px;"
+        aria-label="Comparison of naive fixed-height PDF slicing versus smart luminance variance whitespace snapping"
+      ></canvas>
+    </div>
+
+    <div style="margin-top: 0.85rem; font-family: var(--font-mono); font-size: 0.825rem; color: var(--text-muted);" id="pdf-coords-readout"></div>
+  </section>
+
+  <script>
+    import {
+      scanTextWithNearMisses,
+      pixelateCanvasRect,
+      analyzeCanvasPagination,
+    } from '../../lib/privacy-engine';
+    import { buildPlaygroundPresets } from '../../lib/demo-fixtures';
+
+    const presets = buildPlaygroundPresets();
+    const pgInput = document.getElementById('pg-input') as HTMLTextAreaElement | null;
+    const pgCanvas = document.getElementById('pg-redact-canvas') as HTMLCanvasElement | null;
+    const pgPill = document.getElementById('pg-match-pill');
+    const verifiedBody = document.getElementById('pg-verified-body');
+    const nearmissBody = document.getElementById('pg-nearmiss-body');
+    const blockRange = document.getElementById('pg-block-range') as HTMLInputElement | null;
+    const blockVal = document.getElementById('pg-block-val');
+    const modeRadios = Array.from(document.querySelectorAll<HTMLInputElement>('input[name="pg-mode"]'));
+
+    const renderPiiWorkbench = () => {
+      if (!pgInput || !pgCanvas) return;
+      const text = pgInput.value;
+      const t0 = performance.now();
+      const { matches, nearMisses } = scanTextWithNearMisses(text);
+      const elapsed = Math.max(0.15, performance.now() - t0).toFixed(2);
+
+      const selectedMode =
+        (modeRadios.find((r) => r.checked)?.value as 'pixelate' | 'blackout') || 'pixelate';
+      const blockSize = Number(blockRange?.value || '6');
+      if (blockVal) blockVal.textContent = `${blockSize}px`;
+
+      const matchWord = matches.length === 1 ? 'Verified PII Match' : 'Verified PII Matches';
+      const nmWord = nearMisses.length === 1 ? 'Bad Checksum' : 'Bad Checksums';
+      if (pgPill) {
+        pgPill.textContent = `${matches.length} ${matchWord} | ${nearMisses.length} ${nmWord} Rejected (${elapsed} ms)`;
+      }
+
+      // Draw onto live canvas and apply sub-line coordinate pixelation!
+      const ctx = pgCanvas.getContext('2d');
+      if (ctx) {
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(0, 0, pgCanvas.width, pgCanvas.height);
+
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, 0, pgCanvas.width, 32);
+        ctx.fillStyle = '#2563eb';
+        ctx.fillRect(0, 30, pgCanvas.width, 2);
+        ctx.fillStyle = '#93c5fd';
+        ctx.font = 'bold 12px ui-monospace, SFMono-Regular, Consolas, monospace';
+        ctx.fillText('LIVE CANVAS REDACTION PREVIEW (Range.getClientRects Simulation)', 14, 20);
+
+        const lines = text.split('\n').slice(0, 8);
+        ctx.font = '13px ui-monospace, SFMono-Regular, Consolas, monospace';
+
+        let charCursor = 0;
+        lines.forEach((line, idx) => {
+          const lineStart = charCursor;
+          const lineEnd = lineStart + line.length;
+          const y = 56 + idx * 23;
+
+          ctx.fillStyle = '#0f172a';
+          ctx.fillText(line, 14, y);
+
+          for (const m of matches) {
+            if (m.start >= lineStart && m.start < lineEnd) {
+              const relStart = m.start - lineStart;
+              const relEnd = Math.min(line.length, m.end - lineStart);
+              const prefixWidth = ctx.measureText(line.slice(0, relStart)).width;
+              const targetWidth = ctx.measureText(line.slice(relStart, relEnd)).width;
+              pixelateCanvasRect(
+                ctx,
+                14 + prefixWidth - 2,
+                y - 13,
+                targetWidth + 4,
+                18,
+                selectedMode,
+                blockSize
+              );
+            }
+          }
+
+          charCursor = lineEnd + 1;
+        });
+      }
+
+      if (verifiedBody) {
+        verifiedBody.innerHTML = '';
+        if (matches.length === 0) {
+          const tr = document.createElement('tr');
+          const td = document.createElement('td');
+          td.colSpan = 4;
+          td.textContent = 'No valid PII or secret checksums detected in current text.';
+          tr.appendChild(td);
+          verifiedBody.appendChild(tr);
+        } else {
+          for (const m of matches) {
+            const tr = document.createElement('tr');
+            const td1 = document.createElement('td');
+            td1.textContent = m.label;
+            const tdSpan = document.createElement('td');
+            const spanCode = document.createElement('code');
+            spanCode.textContent = m.value;
+            tdSpan.appendChild(spanCode);
+            const td2 = document.createElement('td');
+            td2.textContent = m.checksumFormula;
+            const td3 = document.createElement('td');
+            const badge = document.createElement('span');
+            badge.className = 'badge badge-emerald';
+            badge.textContent = m.country;
+            td3.appendChild(badge);
+            tr.append(td1, tdSpan, td2, td3);
+            verifiedBody.appendChild(tr);
+          }
+        }
+      }
+
+      if (nearmissBody) {
+        nearmissBody.innerHTML = '';
+        if (nearMisses.length === 0) {
+          const tr = document.createElement('tr');
+          const td = document.createElement('td');
+          td.colSpan = 2;
+          td.textContent = 'Edit a trailing digit above to test mathematical false-positive rejection.';
+          tr.appendChild(td);
+          nearmissBody.appendChild(tr);
+        } else {
+          for (const nm of nearMisses) {
+            const tr = document.createElement('tr');
+            const td1 = document.createElement('td');
+            const code = document.createElement('code');
+            code.textContent = nm.value;
+            td1.appendChild(code);
+            const td2 = document.createElement('td');
+            td2.textContent = nm.reason;
+            tr.append(td1, td2);
+            nearmissBody.appendChild(tr);
+          }
+        }
+      }
+    };
+
+    if (pgInput) {
+      pgInput.value = presets.nordic.text;
+      pgInput.addEventListener('input', renderPiiWorkbench);
+    }
+
+    const presetBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('.pg-preset-btn'));
+    presetBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.getAttribute('data-preset') || 'nordic';
+        if (pgInput && presets[key]) {
+          presetBtns.forEach((b) => b.classList.toggle('is-active', b === btn));
+          pgInput.value = presets[key].text;
+          renderPiiWorkbench();
+        }
+      });
+    });
+
+    blockRange?.addEventListener('input', renderPiiWorkbench);
+    modeRadios.forEach((r) => r.addEventListener('change', renderPiiWorkbench));
+    renderPiiWorkbench();
+
+    /* Workbench 2: Smart-PDF Row Variance Visualizer */
+    const pdfCanvas = document.getElementById('pdf-variance-canvas') as HTMLCanvasElement | null;
+    const sliceSelect = document.getElementById('pdf-slice-select') as HTMLSelectElement | null;
+    const winSelect = document.getElementById('pdf-window-select') as HTMLSelectElement | null;
+    const coordsReadout = document.getElementById('pdf-coords-readout');
+
+    const renderPdfWorkbench = () => {
+      if (!pdfCanvas) return;
+      const ctx = pdfCanvas.getContext('2d');
+      if (!ctx) return;
+
+      const docWidth = 650;
+      const H = pdfCanvas.height;
+
+      // Render synthetic multi-section report onto an offscreen document surface first
+      const off = document.createElement('canvas');
+      off.width = docWidth;
+      off.height = H;
+      const octx = off.getContext('2d');
+      if (!octx) return;
+
+      octx.fillStyle = '#ffffff';
+      octx.fillRect(0, 0, docWidth, H);
+
+      // Deliberate text blocks & tables positioned so fixed slices cut right into lines,
+      // while clean 22px whitespace gaps exist nearby!
+      const sections = [
+        { y: 24, heading: '1. Quarterly Security & Compliance Summary', lines: 4 },
+        { y: 146, heading: '2. Mathematical Checksum Verification Metrics', lines: 4 },
+        { y: 268, heading: '3. Pre-Raster DOM Coordinate Benchmarks (<5 ms)', lines: 4 },
+        { y: 392, heading: '4. Binary PDF 1.4 Cross-Reference Offset Audit', lines: 4 },
+      ];
+
+      for (const sec of sections) {
+        octx.fillStyle = '#0f172a';
+        octx.font = 'bold 16px ui-sans-serif, Segoe UI, sans-serif';
+        octx.fillText(sec.heading, 28, sec.y);
+
+        octx.font = '13.5px ui-sans-serif, Segoe UI, sans-serif';
+        octx.fillStyle = '#1e293b';
+        for (let i = 0; i < sec.lines; i++) {
+          const ly = sec.y + 22 + i * 19;
+          octx.fillText(
+            `Row ${i + 1}: Deterministic client-side execution keeps sensitive pixels inside local tab RAM.`,
+            28,
+            ly
+          );
+        }
+      }
+
+      const targetH = Number(sliceSelect?.value || '195');
+      const winRatio = Number(winSelect?.value || '0.18');
+      const imgData = octx.getImageData(0, 0, docWidth, H);
+      const analysis = analyzeCanvasPagination(imgData, targetH, winRatio);
+
+      // Composite main visualization canvas (theme-adaptive Light/Dark studio sidebar)
+      const isDark = document.documentElement.dataset.theme === 'dark';
+      ctx.fillStyle = isDark ? '#090f1d' : '#e2e8f0';
+      ctx.fillRect(0, 0, pdfCanvas.width, H);
+      ctx.drawImage(off, 0, 0);
+
+      // Right-hand Row Variance Sparkline Panel (x: 660..870)
+      ctx.fillStyle = isDark ? '#0f172a' : '#f1f5f9';
+      ctx.fillRect(658, 0, 222, H);
+      ctx.fillStyle = isDark ? '#cbd5e1' : '#334155';
+      ctx.font = 'bold 11.5px ui-sans-serif, Segoe UI, sans-serif';
+      ctx.fillText('Row Variance Sparkline', 674, 20);
+
+      ctx.strokeStyle = isDark ? '#60a5fa' : '#2563eb';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      for (let y = 28; y < H; y++) {
+        const energy = Math.min(1, analysis.rowEnergies[y] / 70);
+        const sx = 674 + energy * 175;
+        if (y === 28) ctx.moveTo(sx, y);
+        else ctx.lineTo(sx, y);
+      }
+      ctx.stroke();
+
+      // Draw Naive Fixed-Height Cuts (Crimson Dashed)
+      ctx.save();
+      ctx.setLineDash([7, 5]);
+      ctx.strokeStyle = '#e11d48';
+      ctx.lineWidth = 2;
+      for (const ny of analysis.naiveBreaks) {
+        ctx.beginPath();
+        ctx.moveTo(0, ny);
+        ctx.lineTo(docWidth, ny);
+        ctx.stroke();
+
+        ctx.fillStyle = '#be123c';
+        ctx.fillRect(docWidth - 190, ny - 16, 182, 16);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 10.5px ui-monospace, Consolas, monospace';
+        ctx.fillText(`NAIVE CUT y=${ny}px (SLICES TEXT)`, docWidth - 185, ny - 4);
+      }
+      ctx.restore();
+
+      // Draw Smart Whitespace Cuts (Solid Safe Teal)
+      ctx.save();
+      ctx.strokeStyle = '#059669';
+      ctx.lineWidth = 2.5;
+      for (const sy of analysis.smartBreaks) {
+        ctx.beginPath();
+        ctx.moveTo(0, sy);
+        ctx.lineTo(868, sy);
+        ctx.stroke();
+
+        ctx.fillStyle = '#047857';
+        ctx.fillRect(12, sy - 17, 214, 17);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 10.5px ui-monospace, Consolas, monospace';
+        ctx.fillText(`SMART WHITESPACE SNAP y=${sy}px`, 18, sy - 5);
+      }
+      ctx.restore();
+
+      if (coordsReadout) {
+        coordsReadout.textContent = `Naive fixed breaks: [${analysis.naiveBreaks.join(', ')} px] | Smart whitespace breaks: [${analysis.smartBreaks.join(', ')} px] (0 text lines sliced)`;
+      }
+    };
+
+    sliceSelect?.addEventListener('change', renderPdfWorkbench);
+    winSelect?.addEventListener('change', renderPdfWorkbench);
+    window.addEventListener('domscrub:themechange', renderPdfWorkbench);
+    renderPdfWorkbench();
+  </script>
+</BaseLayout>

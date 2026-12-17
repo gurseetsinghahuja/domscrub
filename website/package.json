@@ -1,0 +1,20 @@
+{
+  "name": "domscrub-website",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Official static companion website and 100% offline in-browser privacy tools for DOMScrub (https://domscrub.tech)",
+  "author": "Gurseet Singh <gurseet@domscrub.tech> (https://domscrub.tech)",
+  "license": "MIT",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build && node scripts/postbuild-discovery.mjs",
+    "preview": "astro preview",
+    "test": "node tests/audit-dist.mjs",
+    "audit": "node tests/audit-dist.mjs"
+  },
+  "dependencies": {
+    "@astrojs/sitemap": "^3.2.1",
+    "astro": "^5.5.0"
+  }
+}

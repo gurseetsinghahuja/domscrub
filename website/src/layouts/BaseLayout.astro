@@ -1,0 +1,392 @@
+---
+import '../styles/global.css';
+
+export interface Props {
+  title: string;
+  description: string;
+  canonicalPath: string;
+  ogType?: 'website' | 'article';
+  extraSchemas?: Record<string, unknown>[];
+}
+
+const {
+  title,
+  description,
+  canonicalPath,
+  ogType = 'website',
+  extraSchemas = [],
+} = Astro.props;
+
+const normalizedPath = canonicalPath.startsWith('/') ? canonicalPath : `/${canonicalPath}`;
+const trailingPath = normalizedPath === '/'
+  ? '/'
+  : normalizedPath.endsWith('/')
+    ? normalizedPath
+    : `${normalizedPath}/`;
+const canonicalUrl = `https://domscrub.tech${trailingPath}`;
+
+const founderPersonSchema = {
+  '@type': 'Person',
+  '@id': 'https://domscrub.tech/about/#gurseet-singh',
+  name: 'Gurseet Singh',
+  url: 'https://domscrub.tech/about/',
+  jobTitle: 'Indie Founder, SEO Strategist & Open-Source Security Maintainer',
+  description:
+    'Gurseet Singh is an indie founder, SEO strategist, and international student pursuing a BSc in Industrial Engineering and Management at LUT University in Finland.',
+  affiliation: {
+    '@type': 'CollegeOrUniversity',
+    name: 'LUT University',
+    address: {
+      '@type': 'PostalAddress',
+      addressCountry: 'FI',
+    },
+  },
+  alumniOf: {
+    '@type': 'CollegeOrUniversity',
+    name: 'LUT University',
+  },
+  hasCredential: {
+    '@type': 'EducationalOccupationalCredential',
+    name: 'BSc in Industrial Engineering and Management (In Progress)',
+    recognizedBy: {
+      '@type': 'CollegeOrUniversity',
+      name: 'LUT University',
+    },
+  },
+  homeLocation: {
+    '@type': 'Place',
+    name: 'Helsinki, Finland',
+  },
+  knowsAbout: [
+    'Browser Privacy Engineering',
+    'Chromium Manifest V3 Extensions',
+    'PII Checksum Algorithms',
+    'Binary PDF 1.4 Generation',
+    'Technical SEO',
+  ],
+  sameAs: [
+    'https://www.linkedin.com/in/gurseet-singh/',
+    'https://www.quora.com/profile/Gurseet-Singh-4',
+    'https://github.com/gurseetsinghahuja',
+    'https://x.com/SinghGurseets',
+  ],
+};
+
+const organizationSchema = {
+  '@type': 'Organization',
+  '@id': 'https://domscrub.tech/#organization',
+  name: 'DOMScrub Open-Source Project',
+  url: 'https://domscrub.tech/',
+  founder: { '@id': 'https://domscrub.tech/about/#gurseet-singh' },
+  sameAs: ['https://github.com/gurseetsinghahuja/domscrub'],
+};
+
+const softwareSchema = {
+  '@type': 'SoftwareApplication',
+  '@id': 'https://domscrub.tech/#software',
+  name: 'DOMScrub',
+  applicationCategory: 'SecurityApplication',
+  operatingSystem: 'Chrome, Chromium, Ungoogled-Chromium, Brave, Edge, Firefox, Windows, macOS, Linux',
+  license: 'https://opensource.org/licenses/MIT',
+  isAccessibleForFree: true,
+  url: 'https://domscrub.tech/',
+  downloadUrl: 'https://github.com/gurseetsinghahuja/domscrub',
+  codeRepository: 'https://github.com/gurseetsinghahuja/domscrub',
+  softwareVersion: '1.0.0',
+  author: { '@id': 'https://domscrub.tech/about/#gurseet-singh' },
+  publisher: { '@id': 'https://domscrub.tech/#organization' },
+  offers: {
+    '@type': 'Offer',
+    price: '0',
+    priceCurrency: 'USD',
+  },
+  description:
+    'MIT open-source offline PII redactor, full-page screenshot and smart-pagination PDF studio, npm SDK, HAR sanitizer, EXIF GPS stripper, and GitHub Action.',
+};
+
+const jsonLdGraph = {
+  '@context': 'https://schema.org',
+  '@graph': [organizationSchema, founderPersonSchema, softwareSchema, ...extraSchemas],
+};
+
+const safeJsonLd = JSON.stringify(jsonLdGraph).replace(/</g, '\\u003c');
+
+const navItems = [
+  { href: '/', label: 'Overview' },
+  { href: '/har-scrubber/', label: 'HAR Scrubber' },
+  { href: '/exif-stripper/', label: 'EXIF Stripper' },
+  { href: '/playground/', label: 'Playground' },
+  { href: '/chromium/', label: 'Pure Chromium' },
+  { href: '/docs/', label: 'Docs & SDK' },
+  { href: '/about/', label: 'About' },
+];
+---
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none';"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <script is:inline blocking="render">
+      (function () {
+        var resolved = 'light';
+        try {
+          var saved = localStorage.getItem('domscrub-theme');
+          if (saved === 'light' || saved === 'dark') {
+            resolved = saved;
+          } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+            resolved = 'dark';
+          }
+        } catch (_e) {
+          if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+            resolved = 'dark';
+          }
+        }
+        document.documentElement.dataset.theme = resolved;
+      })();
+    </script>
+    <link rel="expect" href="#main-content" blocking="render" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="author" content="Gurseet Singh" />
+    <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large" />
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+
+    <meta property="og:type" content={ogType} />
+    <meta property="og:site_name" content="DOMScrub" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content="https://domscrub.tech/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="DOMScrub: Offline PII Redactor, Smart PDF and Privacy SDK" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@SinghGurseets" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content="https://domscrub.tech/og-image.png" />
+
+    <script type="application/ld+json" set:html={safeJsonLd} />
+  </head>
+  <body>
+    <div class="trust-ribbon">
+      <div class="container trust-ribbon-inner">
+        <span class="trust-pill">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+            <path d="M9 12l2 2 4-4" />
+          </svg>
+          CSP connect-src 'none' Architecture: Zero Server Uploads &amp; Zero Telemetry
+        </span>
+        <span class="trust-secondary">100% MIT Open Source by Gurseet Singh</span>
+      </div>
+    </div>
+
+    <header class="site-header">
+      <div class="container nav-bar">
+        <a href="/" class="brand-link" aria-label="DOMScrub Home">
+          <svg width="28" height="28" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <rect width="64" height="64" rx="14" fill="#1E3A8A" />
+            <path d="M32 11L49 18V31C49 42.6 41.7 50.8 32 54C22.3 50.8 15 42.6 15 31V18L32 11Z" fill="#0F172A" stroke="#60A5FA" stroke-width="3" />
+            <rect x="23" y="25" width="18" height="5.5" rx="2" fill="#3B82F6" />
+            <rect x="23" y="34" width="12" height="5.5" rx="2" fill="#818CF8" />
+          </svg>
+          <span>DOMScrub</span>
+          <span class="brand-tag">MIT v1.0</span>
+        </a>
+
+        <nav class="nav-links" id="primary-nav" aria-label="Primary Navigation">
+          {navItems.map((item) => (
+            <a
+              href={item.href}
+              class:list={['nav-link', { 'is-active': trailingPath === item.href }]}
+            >
+              {item.label}
+            </a>
+          ))}
+        </nav>
+
+        <div class="nav-right">
+          <button
+            type="button"
+            class="theme-btn"
+            id="theme-toggle-btn"
+            aria-label="Switch to dark theme"
+            title="Toggle light or dark theme"
+          >
+            <svg class="theme-icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2" />
+              <path d="M12 20v2" />
+              <path d="m4.93 4.93 1.41 1.41" />
+              <path d="m17.66 17.66 1.41 1.41" />
+              <path d="M2 12h2" />
+              <path d="M20 12h2" />
+              <path d="m6.34 17.66-1.41 1.41" />
+              <path d="m19.07 4.93-1.41 1.41" />
+            </svg>
+            <svg class="theme-icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+            </svg>
+          </button>
+
+          <a
+            href="https://github.com/gurseetsinghahuja/domscrub"
+            class="btn btn-secondary btn-sm"
+            rel="noopener noreferrer"
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.09 3.29 9.4 7.86 10.92.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.39-3.87-1.39-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.16-1.18 3.16-1.18.63 1.59.24 2.76.12 3.05.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z" />
+            </svg>
+            GitHub
+          </a>
+
+          <button type="button" class="nav-toggle" id="mobile-nav-btn" aria-expanded="false" aria-controls="primary-nav">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+              <line x1="3" y1="6" x2="21" y2="6" />
+              <line x1="3" y1="12" x2="21" y2="12" />
+              <line x1="3" y1="18" x2="21" y2="18" />
+            </svg>
+            Menu
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="main-content">
+      <div class="container">
+        <slot />
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <div class="footer-grid">
+          <div>
+            <div class="footer-title">DOMScrub Open-Source Suite</div>
+            <p style="font-size: 0.9rem; margin-bottom: 0.75rem;">
+              Offline pre-raster DOM PII redaction, smart-pagination PDF 1.4 generation, binary EXIF GPS stripping, and HAR session sanitization before uploading files to AI chats or issue trackers.
+            </p>
+            <div style="font-size: 0.825rem; font-weight: 600; color: var(--accent-text);">
+              MIT License · Zero Runtime Dependencies · Zero Cloud Calls
+            </div>
+          </div>
+
+          <div>
+            <div class="footer-title">Offline Browser Tools</div>
+            <ul class="footer-list">
+              <li><a href="/har-scrubber/">Offline HAR Sanitizer</a></li>
+              <li><a href="/exif-stripper/">Binary EXIF &amp; GPS Stripper</a></li>
+              <li><a href="/playground/">PII &amp; Smart-PDF Sandbox</a></li>
+              <li><a href="/chromium/">Pure Chromium Install Guide</a></li>
+            </ul>
+          </div>
+
+          <div>
+            <div class="footer-title">Developer Surfaces</div>
+            <ul class="footer-list">
+              <li><a href="/docs/">SDK &amp; CLI Documentation</a></li>
+              <li><a href="/docs/#smart-canvas-pdf">smart-canvas-pdf Engine</a></li>
+              <li><a href="/docs/#github-action">GitHub Action CI Guard</a></li>
+              <li><a href="/docs/#contribute-validators">Add Country Validator PR</a></li>
+            </ul>
+          </div>
+
+          <div>
+            <div class="footer-title">Governance &amp; Founder</div>
+            <ul class="footer-list">
+              <li><a href="/about/">About Gurseet Singh</a></li>
+              <li><a href="/privacy/">Zero-Telemetry Privacy Policy</a></li>
+              <li><a href="/llms.txt">LLMs.txt Machine Index</a></li>
+              <li><a href="https://github.com/gurseetsinghahuja/domscrub" rel="noopener noreferrer">GitHub Monorepo</a></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="footer-bottom">
+          <span>
+            Built and maintained by <a href="/about/">Gurseet Singh</a> (BSc in Industrial Engineering and Management student at LUT University, Finland). Released under the MIT License.
+          </span>
+          <span>Zero cookies, zero trackers, zero external requests.</span>
+        </div>
+      </div>
+    </footer>
+
+    <script>
+      const navBtn = document.getElementById('mobile-nav-btn');
+      const navList = document.getElementById('primary-nav');
+      if (navBtn && navList) {
+        navBtn.addEventListener('click', () => {
+          const open = navList.classList.toggle('is-open');
+          navBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        });
+      }
+
+      const themeBtn = document.getElementById('theme-toggle-btn');
+      const syncThemeAria = () => {
+        if (!themeBtn) return;
+        const current = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+        themeBtn.setAttribute(
+          'aria-label',
+          current === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'
+        );
+      };
+      syncThemeAria();
+
+      themeBtn?.addEventListener('click', () => {
+        const current = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+        const next = current === 'dark' ? 'light' : 'dark';
+        document.documentElement.dataset.theme = next;
+        try {
+          localStorage.setItem('domscrub-theme', next);
+        } catch {
+          // Storage disabled in restricted browser modes
+        }
+        syncThemeAria();
+        window.dispatchEvent(new CustomEvent('domscrub:themechange', { detail: { theme: next } }));
+      });
+
+      if (window.matchMedia) {
+        const mq = window.matchMedia('(prefers-color-scheme: dark)');
+        mq.addEventListener('change', (ev) => {
+          let hasExplicit = false;
+          try {
+            const s = localStorage.getItem('domscrub-theme');
+            hasExplicit = s === 'light' || s === 'dark';
+          } catch {
+            hasExplicit = false;
+          }
+          if (!hasExplicit) {
+            const next = ev.matches ? 'dark' : 'light';
+            document.documentElement.dataset.theme = next;
+            syncThemeAria();
+            window.dispatchEvent(new CustomEvent('domscrub:themechange', { detail: { theme: next } }));
+          }
+        });
+      }
+
+      document.querySelectorAll<HTMLButtonElement>('[data-copy-text]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const val = btn.getAttribute('data-copy-text') || '';
+          if (!val) return;
+          try {
+            await navigator.clipboard.writeText(val);
+            const prev = btn.textContent;
+            btn.textContent = 'Copied';
+            setTimeout(() => {
+              btn.textContent = prev;
+            }, 1400);
+          } catch {
+            // Clipboard unavailable in restricted contexts
+          }
+        });
+      });
+    </script>
+  </body>
+</html>

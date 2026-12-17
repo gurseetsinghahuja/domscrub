@@ -1,0 +1,364 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+const toolSchema = {
+  '@type': 'WebApplication',
+  name: 'DOMScrub Offline HAR File Sanitizer',
+  url: 'https://domscrub.tech/har-scrubber/',
+  applicationCategory: 'SecurityApplication',
+  operatingSystem: 'Any modern web browser (100% client-side offline)',
+  license: 'https://opensource.org/licenses/MIT',
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  author: { '@id': 'https://domscrub.tech/about/#gurseet-singh' },
+  description:
+    'Sanitize HAR network capture files offline in browser memory. Remove Cookie, Set-Cookie, Authorization headers, Bearer JWTs, query tokens, and body PII with zero server upload.',
+};
+---
+<BaseLayout
+  title="Sanitize HAR File Offline: Strip Cookies & JWTs | DOMScrub"
+  description="Free 100% offline HAR file sanitizer. Remove Cookie, Set-Cookie, Authorization headers, Bearer JWTs, query tokens, and JSON PII locally in browser memory."
+  canonicalPath="/har-scrubber/"
+  extraSchemas={[toolSchema]}
+>
+  <section class="tool-intro">
+    <h1>Offline HAR File Sanitizer: Remove Cookies, JWTs &amp; Secrets Locally</h1>
+    <p>
+      Exporting a DevTools HTTP Archive (<code>.har</code>) captures every active session cookie, Bearer JWT, OAuth refresh token, and personal identifier returned by API responses. Drop or paste your <code>.har</code> file below to scrub credentials and mathematical PII locally inside your browser tab before attaching logs to support tickets, AI assistants, or GitHub Issues.
+    </p>
+  </section>
+
+  <section class="studio-panel" aria-labelledby="har-tool-heading">
+    <div class="studio-toolbar">
+      <div>
+        <span class="badge badge-emerald" id="har-status-badge">Ready: Local Memory Only</span>
+        <h2 id="har-tool-heading" style="margin: 0.4rem 0 0; font-size: 1.25rem;">
+          HAR Network Capture Scrubber
+        </h2>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
+        <button type="button" class="btn btn-secondary btn-sm" id="har-sample-btn">
+          Load Sample Leaky .HAR
+        </button>
+        <button type="button" class="btn btn-primary btn-sm" id="har-scrub-btn">
+          Sanitize HAR Now
+        </button>
+        <button type="button" class="btn btn-secondary btn-sm" id="har-download-btn" disabled>
+          Download .scrubbed.har
+        </button>
+      </div>
+    </div>
+
+    <div class="toggle-group" style="margin-bottom: 1rem;">
+      <label class="check-pill">
+        <input type="checkbox" id="har-opt-headers" checked />
+        Auth &amp; Cookie Headers
+      </label>
+      <label class="check-pill">
+        <input type="checkbox" id="har-opt-cookies" checked />
+        Cookies Arrays
+      </label>
+      <label class="check-pill">
+        <input type="checkbox" id="har-opt-query" checked />
+        URL Query Tokens
+      </label>
+      <label class="check-pill">
+        <input type="checkbox" id="har-opt-bodies" checked />
+        Request &amp; Response Body PII / Keys
+      </label>
+    </div>
+
+    <div class="dropzone" id="har-dropzone" tabindex="0" role="button" aria-label="Drop a .har file here or click to select from disk">
+      <input type="file" id="har-file-input" accept=".har,.json,application/json" style="display: none;" />
+      <div class="dropzone-icon-badge" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+          <polyline points="14 2 14 8 20 8" />
+          <path d="M12 18v-6" />
+          <path d="M9 15l3-3 3 3" />
+        </svg>
+      </div>
+      <div style="font-weight: 640; color: var(--text-primary);" id="har-file-label">
+        Drop any .har file here, or click to choose from your computer
+      </div>
+      <div style="font-size: 0.84rem; color: var(--text-muted); margin-top: 0.25rem;">
+        Processed via local FileReader API. Disconnect Wi-Fi anytime to verify zero outbound traffic.
+      </div>
+      <div class="dropzone-tags">
+        <span class="badge badge-cyan">.HAR 1.2 &amp; JSON</span>
+        <span class="badge badge-cyan">Base64 &amp; WS Frames</span>
+        <span class="badge badge-emerald">100% Local RAM</span>
+      </div>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat-box">
+        <div class="stat-value" id="stat-entries">0</div>
+        <div class="stat-label">HTTP Entries Scanned</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-value" id="stat-headers">0</div>
+        <div class="stat-label">Auth Headers Scrubbed</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-value" id="stat-cookies">0</div>
+        <div class="stat-label">Cookie Values Cleared</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-value" id="stat-queries">0</div>
+        <div class="stat-label">Query Tokens Stripped</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-value" id="stat-bodies">0</div>
+        <div class="stat-label">Body Secrets &amp; PII</div>
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-top: 1rem;">
+      <div>
+        <label for="har-raw-input" style="display: block; font-size: 0.84rem; font-weight: 600; margin-bottom: 0.4rem; color: var(--text-secondary);">
+          Input .HAR JSON (Local Buffer)
+        </label>
+        <textarea
+          id="har-raw-input"
+          class="input-textarea"
+          rows="13"
+          placeholder='Paste raw .har JSON here or click "Load Sample Leaky .HAR" above...'
+        ></textarea>
+      </div>
+      <div>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem;">
+          <label for="har-clean-output" style="font-size: 0.84rem; font-weight: 600; color: var(--status-safe-text);">
+            Sanitized Output (.scrubbed.har)
+          </label>
+          <button type="button" class="copy-btn" id="har-copy-btn">Copy Clean JSON</button>
+        </div>
+        <textarea
+          id="har-clean-output"
+          class="input-textarea"
+          rows="13"
+          readonly
+          placeholder="Sanitized HAR output will appear here..."
+        ></textarea>
+      </div>
+    </div>
+
+    <div id="har-findings-wrap" style="margin-top: 1.15rem; display: none;">
+      <h3 style="font-size: 0.96rem; margin-bottom: 0.5rem;">Itemized Redaction Audit Log</h3>
+      <div class="table-wrap" style="max-height: 230px; overflow-y: auto; margin: 0;">
+        <table>
+          <thead>
+            <tr>
+              <th>HAR Location</th>
+              <th>Redacted Artifact</th>
+            </tr>
+          </thead>
+          <tbody id="har-findings-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section-block">
+    <h2>Why Raw DevTools HAR Exports Cause Session Hijacking</h2>
+    <p>
+      Modern Chromium browsers added a basic scrub option for well-known headers, yet real production outages still leak credentials inside JSON request bodies, GraphQL variables, OAuth token responses, and custom query strings. Sharing an unsanitized file lets anyone replay active <code>sid</code> cookies or extract customer IBANs and national identity numbers embedded in API payloads.
+    </p>
+    <p>
+      DOMScrub inspects the entire HTTP Archive tree recursively in local RAM: scrubbing <code>Cookie</code>, <code>Set-Cookie</code>, <code>Authorization</code>, <code>X-API-Key</code>, and <code>X-CSRF-Token</code> headers, clearing parsed <code>cookies[]</code> arrays, redacting sensitive URL query parameters, and running mathematical checksum redaction across every <code>postData.text</code> and <code>response.content.text</code> payload.
+    </p>
+
+    <h3>Automate HAR Scrubbing in Terminal &amp; GitHub Actions</h3>
+    <p>
+      Engineering teams sanitizing large Playwright network recordings or preventing contributors from committing raw <code>.har</code> fixtures into version control can run our zero-dependency Node CLI locally on developer workstations or enforce automated pull-request leak checks across every repository branch through our official GitHub Action.
+    </p>
+    <div class="grid-2">
+      <div class="cmd-block">
+        <span>npx domscrub har session.har session.scrubbed.har</span>
+        <button type="button" class="copy-btn" data-copy-text="npx domscrub har session.har session.scrubbed.har">Copy</button>
+      </div>
+      <div class="cmd-block">
+        <span>uses: gurseetsinghahuja/domscrub@v1</span>
+        <button type="button" class="copy-btn" data-copy-text="uses: gurseetsinghahuja/domscrub@v1">Copy</button>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    import { scrubHarJsonString } from '../../lib/privacy-engine';
+    import { buildSampleLeakyHarString } from '../../lib/demo-fixtures';
+
+    const dropzone = document.getElementById('har-dropzone');
+    const fileInput = document.getElementById('har-file-input') as HTMLInputElement | null;
+    const fileLabel = document.getElementById('har-file-label');
+    const rawInput = document.getElementById('har-raw-input') as HTMLTextAreaElement | null;
+    const cleanOutput = document.getElementById('har-clean-output') as HTMLTextAreaElement | null;
+    const statusBadge = document.getElementById('har-status-badge');
+    const sampleBtn = document.getElementById('har-sample-btn');
+    const scrubBtn = document.getElementById('har-scrub-btn');
+    const downloadBtn = document.getElementById('har-download-btn') as HTMLButtonElement | null;
+    const copyBtn = document.getElementById('har-copy-btn');
+    const findingsWrap = document.getElementById('har-findings-wrap');
+    const findingsBody = document.getElementById('har-findings-body');
+
+    const optHeaders = document.getElementById('har-opt-headers') as HTMLInputElement | null;
+    const optCookies = document.getElementById('har-opt-cookies') as HTMLInputElement | null;
+    const optQuery = document.getElementById('har-opt-query') as HTMLInputElement | null;
+    const optBodies = document.getElementById('har-opt-bodies') as HTMLInputElement | null;
+
+    let currentBaseName = 'network-capture';
+
+    const setStat = (id: string, val: number, highlightNonZero = true) => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.textContent = String(val);
+        el.closest('.stat-box')?.classList.toggle('is-highlighted', highlightNonZero && val > 0);
+      }
+    };
+
+    const runScrub = () => {
+      if (!rawInput || !cleanOutput) return;
+      const raw = rawInput.value.trim();
+      if (!raw) {
+        if (statusBadge) {
+          statusBadge.textContent = 'Paste or drop a .HAR file first';
+          statusBadge.className = 'badge badge-amber';
+        }
+        return;
+      }
+
+      try {
+        const t0 = performance.now();
+        const { cleanJson, stats } = scrubHarJsonString(raw, {
+          scrubHeaders: optHeaders?.checked ?? true,
+          scrubCookies: optCookies?.checked ?? true,
+          scrubQuery: optQuery?.checked ?? true,
+          scrubBodies: optBodies?.checked ?? true,
+        });
+        const elapsed = Math.max(0.2, performance.now() - t0).toFixed(1);
+
+        cleanOutput.value = cleanJson;
+        setStat('stat-entries', stats.entriesScanned, false);
+        setStat('stat-headers', stats.headersRedacted);
+        setStat('stat-cookies', stats.cookiesRedacted);
+        setStat('stat-queries', stats.queryParamsRedacted);
+        setStat('stat-bodies', stats.bodyMatchesRedacted);
+
+        const total =
+          stats.headersRedacted +
+          stats.cookiesRedacted +
+          stats.queryParamsRedacted +
+          stats.bodyMatchesRedacted;
+
+        const valWord = total === 1 ? 'Sensitive Value' : 'Sensitive Values';
+        if (statusBadge) {
+          statusBadge.textContent = `Scrubbed ${total} ${valWord} in ${elapsed} ms Offline`;
+          statusBadge.className = 'badge badge-emerald';
+        }
+        if (downloadBtn) downloadBtn.disabled = false;
+
+        if (findingsWrap && findingsBody) {
+          findingsBody.innerHTML = '';
+          if (stats.findings.length > 0) {
+            findingsWrap.style.display = 'block';
+            for (const f of stats.findings) {
+              const tr = document.createElement('tr');
+              const tdLoc = document.createElement('td');
+              tdLoc.textContent = f.location;
+              const tdDet = document.createElement('td');
+              tdDet.textContent = f.detail;
+              tr.appendChild(tdLoc);
+              tr.appendChild(tdDet);
+              findingsBody.appendChild(tr);
+            }
+          } else {
+            findingsWrap.style.display = 'none';
+          }
+        }
+      } catch (err) {
+        if (statusBadge) {
+          statusBadge.textContent = 'Invalid JSON: Please verify your .HAR file syntax';
+          statusBadge.className = 'badge badge-rose';
+        }
+      }
+    };
+
+    const loadFile = (file: File) => {
+      currentBaseName = file.name.replace(/\.(har|json)$/i, '') || 'capture';
+      if (fileLabel) fileLabel.textContent = `Loaded locally: ${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (rawInput && typeof reader.result === 'string') {
+          rawInput.value = reader.result;
+          runScrub();
+        }
+      };
+      reader.readAsText(file);
+    };
+
+    dropzone?.addEventListener('click', () => fileInput?.click());
+    dropzone?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        fileInput?.click();
+      }
+    });
+
+    dropzone?.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropzone.classList.add('is-dragover');
+    });
+    dropzone?.addEventListener('dragleave', () => dropzone.classList.remove('is-dragover'));
+    dropzone?.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropzone.classList.remove('is-dragover');
+      const file = e.dataTransfer?.files?.[0];
+      if (file) loadFile(file);
+    });
+
+    fileInput?.addEventListener('change', () => {
+      const file = fileInput.files?.[0];
+      if (file) loadFile(file);
+    });
+
+    sampleBtn?.addEventListener('click', () => {
+      if (!rawInput) return;
+      currentBaseName = 'demo-payroll-session';
+      rawInput.value = buildSampleLeakyHarString();
+      if (fileLabel) fileLabel.textContent = 'Loaded synthetic sample: demo-payroll-session.har';
+      runScrub();
+    });
+
+    scrubBtn?.addEventListener('click', runScrub);
+    [optHeaders, optCookies, optQuery, optBodies].forEach((cb) =>
+      cb?.addEventListener('change', () => {
+        if (rawInput?.value.trim()) runScrub();
+      })
+    );
+
+    downloadBtn?.addEventListener('click', () => {
+      if (!cleanOutput?.value) return;
+      const blob = new Blob([cleanOutput.value], { type: 'application/octet-stream' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${currentBaseName}.scrubbed.har`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    });
+
+    copyBtn?.addEventListener('click', async () => {
+      if (!cleanOutput?.value) return;
+      try {
+        await navigator.clipboard.writeText(cleanOutput.value);
+        if (copyBtn) {
+          copyBtn.textContent = 'Copied';
+          setTimeout(() => {
+            copyBtn.textContent = 'Copy Clean JSON';
+          }, 1400);
+        }
+      } catch {
+        // Ignore clipboard errors
+      }
+    });
+  </script>
+</BaseLayout>

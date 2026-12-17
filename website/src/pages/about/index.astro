@@ -1,0 +1,116 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+const aboutPageSchema = {
+  '@type': 'AboutPage',
+  '@id': 'https://domscrub.tech/about/#webpage',
+  url: 'https://domscrub.tech/about/',
+  name: 'About DOMScrub & Founder Gurseet Singh',
+  mainEntity: { '@id': 'https://domscrub.tech/about/#gurseet-singh' },
+  about: { '@id': 'https://domscrub.tech/#software' },
+  description:
+    'Learn about DOMScrub and its creator Gurseet Singh, indie founder and international student pursuing a BSc in Industrial Engineering and Management at LUT University in Finland.',
+};
+---
+<BaseLayout
+  title="About Gurseet Singh & the DOMScrub MIT Open-Source Mission"
+  description="Meet Gurseet Singh, indie founder and BSc in Industrial Engineering and Management student at LUT University building the MIT open-source DOMScrub suite."
+  canonicalPath="/about/"
+  ogType="article"
+  extraSchemas={[aboutPageSchema]}
+>
+  <section class="tool-intro">
+    <h1>About DOMScrub &amp; Founder Gurseet Singh</h1>
+    <p>
+      I am <strong>Gurseet Singh</strong>, an indie founder with over five years of experience building search-driven web platforms and local-first browser utilities, an SEO strategist, and an international student from India pursuing a <strong>BSc in Industrial Engineering and Management</strong> at <strong>LUT University</strong> in Finland (Lahti campus programme, living and working part-time on early-morning Posti delivery routes in Helsinki).
+    </p>
+  </section>
+
+  <section class="section-block">
+    <div class="grid-2">
+      <article class="card card-highlight">
+        <div class="card-meta-line"><span>Why I Built DOMScrub</span></div>
+        <h2 style="font-size: 1.35rem;">Solving Accidental Privacy Leaks Before Files Hit AI Chats</h2>
+        <p>
+          People ask AI assistants and developer forums for help every day by uploading full-page screenshots of tax statements, payslips, admin consoles, smartphone photos, and DevTools <code>.har</code> files. Almost nobody notices when an IBAN, national identity code, session cookie, API key, or hidden GPS coordinate sits quietly inside the file.
+        </p>
+        <p style="margin-bottom: 0;">
+          Most redaction utilities ask users to upload sensitive files to an external cloud OCR server, trading one privacy risk for another. DOMScrub eliminates that contradiction through pre-raster DOM geometry, mathematical check-digit verification, and byte-accurate binary surgery running entirely on your own device.
+        </p>
+      </article>
+
+      <article class="card">
+        <div class="card-meta-line"><span>Founder Verification &amp; Links</span></div>
+        <h2 style="font-size: 1.35rem;">Gurseet Singh</h2>
+        <p>
+          <strong>Academic Background:</strong> Pursuing a BSc in Industrial Engineering and Management at LUT University, Finland, applying systems engineering discipline to deterministic browser security tools.
+        </p>
+        <p>
+          <strong>Engineering Philosophy:</strong> Minimal Manifest V3 permissions, strict <code>connect-src 'none'</code> network isolation, zero external dependencies, and open automated test suites.
+        </p>
+        <div style="display: flex; flex-wrap: wrap; gap: 0.55rem; margin-top: 1rem;">
+          <a href="https://github.com/gurseetsinghahuja" class="btn btn-secondary btn-sm" rel="noopener noreferrer">GitHub</a>
+          <a href="https://www.linkedin.com/in/gurseet-singh/" class="btn btn-secondary btn-sm" rel="noopener noreferrer">LinkedIn</a>
+          <a href="https://www.quora.com/profile/Gurseet-Singh-4" class="btn btn-secondary btn-sm" rel="noopener noreferrer">Quora</a>
+          <a href="https://x.com/SinghGurseets" class="btn btn-secondary btn-sm" rel="noopener noreferrer">X (@SinghGurseets)</a>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="section-block">
+    <h2>Non-Commercial Open-Source Commitment</h2>
+    <p>
+      DOMScrub is published as a 100% free, non-commercial, MIT-licensed monorepo with zero paywalls, zero account gates, zero ad trackers, and zero telemetry. Every line of source code across <code>domscrub</code>, <code>smart-canvas-pdf</code>, our root GitHub Action, the cross-browser MV3 extension, and this companion website is publicly auditable on GitHub.
+    </p>
+    <p>
+      External contributors around the world are invited to help expand our modular national identity checksum registry to over thirty countries. Each country validator takes roughly thirty lines of clean ECMAScript and directly protects millions of citizens when sharing screenshots or bug reports online.
+    </p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Project Surface</th>
+            <th>License</th>
+            <th>Runtime Dependencies</th>
+            <th>Repository Path</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>domscrub</code> (npm SDK &amp; CLI)</td>
+            <td>MIT License</td>
+            <td>0 dependencies</td>
+            <td><code>packages/domscrub</code></td>
+          </tr>
+          <tr>
+            <td><code>smart-canvas-pdf</code> (npm PDF 1.4 Engine)</td>
+            <td>MIT License</td>
+            <td>0 dependencies</td>
+            <td><code>packages/smart-canvas-pdf</code></td>
+          </tr>
+          <tr>
+            <td><code>gurseetsinghahuja/domscrub@v1</code> (GitHub Action)</td>
+            <td>MIT License</td>
+            <td>0 dependencies (Node 20+)</td>
+            <td><code>action.yml</code> &amp; <code>action/</code></td>
+          </tr>
+          <tr>
+            <td>DOMScrub Browser Extension &amp; Web Suite</td>
+            <td>MIT License</td>
+            <td>0 runtime trackers or CDNs</td>
+            <td><code>extension/</code> &amp; <code>website/</code></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="hero-actions">
+      <a href="https://github.com/gurseetsinghahuja/domscrub" class="btn btn-primary" rel="noopener noreferrer">
+        Inspect Source Code on GitHub
+      </a>
+      <a href="/privacy/" class="btn btn-secondary">Read Zero-Telemetry Privacy Guarantee</a>
+    </div>
+  </section>
+</BaseLayout>

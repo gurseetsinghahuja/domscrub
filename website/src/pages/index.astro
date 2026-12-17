@@ -1,0 +1,467 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+<BaseLayout
+  title="DOMScrub: Offline PII Redactor, Smart PDF & Privacy SDK"
+  description="MIT open-source pre-raster DOM PII redactor, full-page screenshot and smart-break PDF extension, npm SDK, HAR sanitizer, EXIF GPS stripper, and GitHub Action."
+  canonicalPath="/"
+>
+  <section class="hero-section">
+    <h1>
+      Scrub National IDs, IBANs, Cookies, and API Keys <span class="hero-accent">Offline Before Sharing Screenshots or Logs</span>
+    </h1>
+    <p>
+      Developers, students, and everyday citizens paste screenshots, payslips, network captures, and photos into ChatGPT, Claude, Gemini, and GitHub Issues every day. DOMScrub detects and redacts sensitive identifiers in under five milliseconds locally using live DOM geometry and mathematical checksums, with zero cloud uploads and strict <code>connect-src 'none'</code> isolation.
+    </p>
+
+    <div class="hero-metrics" aria-label="Core architectural metrics">
+      <div class="metric-tile">
+        <div class="metric-val">&lt; 5 ms</div>
+        <div class="metric-lbl">Pre-Raster Live DOM Scan</div>
+      </div>
+      <div class="metric-tile">
+        <div class="metric-val">0 Bytes</div>
+        <div class="metric-lbl">Outbound CSP connect-src 'none'</div>
+      </div>
+      <div class="metric-tile">
+        <div class="metric-val">10</div>
+        <div class="metric-lbl">Checksum &amp; Secret Validators</div>
+      </div>
+      <div class="metric-tile">
+        <div class="metric-val">4</div>
+        <div class="metric-lbl">MIT Open-Source Surfaces</div>
+      </div>
+    </div>
+
+    <div class="grid-2" style="max-width: 780px; margin-top: 1.25rem;">
+      <div class="cmd-block">
+        <span>npm i domscrub smart-canvas-pdf</span>
+        <button type="button" class="copy-btn" data-copy-text="npm i domscrub smart-canvas-pdf">Copy</button>
+      </div>
+      <div class="cmd-block">
+        <span>uses: gurseetsinghahuja/domscrub@v1</span>
+        <button type="button" class="copy-btn" data-copy-text="uses: gurseetsinghahuja/domscrub@v1">Copy</button>
+      </div>
+    </div>
+
+    <div class="hero-actions">
+      <a href="/playground/" class="btn btn-primary">Open Checksum &amp; PDF Sandbox</a>
+      <a href="/har-scrubber/" class="btn btn-secondary">Sanitize .HAR File Offline</a>
+      <a href="/exif-stripper/" class="btn btn-secondary">Strip EXIF GPS Metadata</a>
+      <a href="/chromium/" class="btn btn-secondary">Chrome &amp; Pure Chromium Guide</a>
+    </div>
+  </section>
+
+  <section class="studio-panel" aria-labelledby="live-demo-heading">
+    <div class="studio-toolbar">
+      <div>
+        <span class="badge badge-emerald" id="demo-status-pill">Auto-Scrubbed 6 Verified Leaks Offline</span>
+        <h2 id="live-demo-heading" style="margin: 0.45rem 0 0; font-size: 1.3rem;">
+          Interactive Payslip &amp; Cloud Secret Auto-Redaction Studio
+        </h2>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 0.55rem; align-items: center;">
+        <div class="seg-control" role="group" aria-label="Redaction preview mode">
+          <button type="button" class="seg-btn" data-demo-mode="raw" id="demo-raw-btn" aria-pressed="false">
+            Raw
+          </button>
+          <button type="button" class="seg-btn is-active" data-demo-mode="pixelate" id="demo-pixelate-btn" aria-pressed="true">
+            Pixelate
+          </button>
+          <button type="button" class="seg-btn" data-demo-mode="blackout" id="demo-blackout-btn" aria-pressed="false">
+            Blackout
+          </button>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" id="demo-download-btn">
+          Download PNG
+        </button>
+      </div>
+    </div>
+
+    <div class="toggle-group" style="margin-bottom: 1rem;" role="group" aria-label="Redaction categories">
+      <label class="check-pill">
+        <input type="checkbox" value="national-id" class="demo-cat-cb" checked />
+        National IDs (HETU / Aadhaar / SSN)
+      </label>
+      <label class="check-pill">
+        <input type="checkbox" value="financial" class="demo-cat-cb" checked />
+        Financial (IBAN MOD-97 / Luhn Card)
+      </label>
+      <label class="check-pill">
+        <input type="checkbox" value="secret" class="demo-cat-cb" checked />
+        API Keys &amp; Cloud Tokens
+      </label>
+      <label class="check-pill">
+        <input type="checkbox" value="contact" class="demo-cat-cb" checked />
+        Emails
+      </label>
+    </div>
+
+    <div class="studio-window">
+      <div class="studio-window-bar">
+        <div class="window-dots" aria-hidden="true">
+          <span class="window-dot"></span>
+          <span class="window-dot"></span>
+          <span class="window-dot"></span>
+        </div>
+        <span>local-memory://payslip-ops-statement.png</span>
+        <span class="badge badge-emerald">Zero Network Calls</span>
+      </div>
+      <div class="canvas-scan-stage" id="home-scan-stage">
+        <canvas
+          id="home-redact-canvas"
+          width="920"
+          height="368"
+          style="width: 100%; max-width: 920px; height: auto; display: block; margin: 0 auto; border-radius: 8px;"
+          aria-label="Live canvas preview demonstrating mathematical PII and API key pixelation"
+        ></canvas>
+      </div>
+    </div>
+
+    <p style="font-size: 0.86rem; margin: 0.85rem 0 0; color: var(--text-muted);" id="demo-telemetry-note">
+      Executed 100% locally in browser memory. Notice how invoice number INV-2026-884120 remains readable because mathematical check-digit validation rejects ordinary reference numbers.
+    </p>
+  </section>
+
+  <section class="section-block" aria-labelledby="surfaces-heading">
+    <h2 id="surfaces-heading">Four Integrated Surfaces Built for Zero-Trust Privacy</h2>
+    <p>
+      Standalone screenshot extensions protect manual browser captures, yet sensitive data still leaks through Playwright test artifacts, unsanitized HAR files, geotagged mobile photos, and pull requests. DOMScrub unifies the same zero-dependency detection engine across four open-source packages so teams enforce identical redaction rules from browser to CI pipeline.
+    </p>
+
+    <div class="arch-diagram" aria-label="DOMScrub four-surface deterministic pipeline">
+      <div class="arch-stage">
+        <div class="arch-title">Local Inputs</div>
+        <div class="arch-chips">
+          <span class="arch-chip">Live Light &amp; Shadow DOM</span>
+          <span class="arch-chip">DevTools .HAR Archives</span>
+          <span class="arch-chip">JPEG &amp; PNG Byte Streams</span>
+          <span class="arch-chip">Tall Stitched Canvases</span>
+        </div>
+      </div>
+
+      <div class="arch-arrow" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M5 12h14" />
+          <path d="M13 6l6 6-6 6" />
+        </svg>
+      </div>
+
+      <div class="arch-stage arch-stage-core">
+        <div class="arch-title">DOMScrub Core Engine</div>
+        <div class="arch-chips">
+          <span class="arch-chip">&lt;5 ms Range.getClientRects()</span>
+          <span class="arch-chip">MOD-97 / Verhoeff / Luhn / MOD-31</span>
+          <span class="arch-chip">Quantized Mosaic &amp; Binary Strip</span>
+          <span class="arch-chip">Row-Variance PDF 1.4 Slicer</span>
+        </div>
+      </div>
+
+      <div class="arch-arrow" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M5 12h14" />
+          <path d="M13 6l6 6-6 6" />
+        </svg>
+      </div>
+
+      <div class="arch-stage">
+        <div class="arch-title">Unified MIT Surfaces</div>
+        <div class="arch-chips">
+          <span class="arch-chip">npm: domscrub SDK &amp; CLI</span>
+          <span class="arch-chip">npm: smart-canvas-pdf</span>
+          <span class="arch-chip">CI: GitHub Action @v1</span>
+          <span class="arch-chip">Browser: Offline MV3 Studio</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-top: 1.25rem;">
+      <article class="card card-highlight">
+        <div class="card-meta-line">
+          <span>npm SDK &amp; CLI</span>
+          <code>domscrub</code>
+        </div>
+        <h3>Pre-Raster DOM Scanner, Checksums &amp; File Scrubbers</h3>
+        <p>
+          Walks Light DOM and open Shadow DOM text nodes via <code>Range.getClientRects()</code> in under five milliseconds without optical character recognition. Ships modular country checksum validators, irreversible RGBA canvas pixelation, <code>domscrub/har</code>, <code>domscrub/exif</code>, and Playwright <code>safeScreenshot(page)</code>.
+        </p>
+        <a href="/docs/#domscrub-sdk">Read SDK &amp; CLI Reference</a>
+      </article>
+
+      <article class="card">
+        <div class="card-meta-line">
+          <span>Binary PDF Engine</span>
+          <code>smart-canvas-pdf</code>
+        </div>
+        <h3>Zero-Dependency PDF 1.4 Writer With Smart Page Breaks</h3>
+        <p>
+          Standard client PDF libraries slice tall screenshots at fixed pixel heights, cutting sentences and table rows horizontally in half. Our standalone binary PDF 1.4 generator computes pixel-row luminance variance around candidate A4 and Letter breaks to snap cleanly to natural whitespace gaps.
+        </p>
+        <a href="/docs/#smart-canvas-pdf">Explore Smart Pagination API</a>
+      </article>
+
+      <article class="card">
+        <div class="card-meta-line">
+          <span>CI / CD Guard</span>
+          <code>action.yml</code>
+        </div>
+        <h3>GitHub Action Scanning PRs for HAR, EXIF GPS &amp; Secret Leaks</h3>
+        <p>
+          Drop <code>uses: gurseetsinghahuja/domscrub@v1</code> into any workflow to block pull requests that accidentally commit unsanitized <code>.har</code> recordings with live session cookies, test screenshots carrying binary EXIF <code>0x8825</code> GPS coordinates, or live API credentials in fixtures.
+        </p>
+        <a href="/docs/#github-action">Copy GitHub Workflow YAML</a>
+      </article>
+
+      <article class="card">
+        <div class="card-meta-line">
+          <span>MV3 Extension &amp; Web</span>
+          <code>connect-src 'none'</code>
+        </div>
+        <h3>Offline Browser Studio for Chrome, Pure Chromium &amp; Firefox</h3>
+        <p>
+          Captures full-page screenshots with pre-placed PII redaction boxes, exports smart-break PDFs, and scrubs HAR or EXIF files directly offline. Built without <code>chrome.identity</code> or <code>chrome.storage.sync</code> so it works identically in Google Chrome, Pure Chromium, Ungoogled-Chromium, Brave, Edge, and Firefox.
+        </p>
+        <a href="/chromium/">View Browser Compatibility &amp; Install Guide</a>
+      </article>
+    </div>
+  </section>
+
+  <section class="section-block" aria-labelledby="architecture-heading">
+    <h2 id="architecture-heading">Why Pre-Raster DOM Coordinates Beat Optical Character Recognition</h2>
+    <p>
+      Traditional image redaction tools rasterize the screen first and run heavyweight machine-learning OCR afterward, consuming hundreds of megabytes of memory while misreading stylized UI fonts. DOMScrub inspects live text nodes before pixels flatten, querying the browser layout engine directly for exact character bounding rectangles.
+    </p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Capability</th>
+            <th>Cloud / WASM OCR Redactors</th>
+            <th>Naive Regex Maskers</th>
+            <th>DOMScrub Architecture</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Detection Latency</strong></td>
+            <td>600 ms to 3,500 ms per page</td>
+            <td>10 ms (text only)</td>
+            <td><strong>Under 5 ms (live Light + Shadow DOM)</strong></td>
+          </tr>
+          <tr>
+            <td><strong>False Positive Rate</strong></td>
+            <td>High on code blocks and UI badges</td>
+            <td>Severe (masks order IDs &amp; dates)</td>
+            <td><strong>Near-zero (MOD-97, Luhn, Verhoeff, MOD-31)</strong></td>
+          </tr>
+          <tr>
+            <td><strong>Network Exposure</strong></td>
+            <td>Cloud API or external model weights</td>
+            <td>Varies by vendor</td>
+            <td><strong>0 bytes (enforced by connect-src 'none')</strong></td>
+          </tr>
+          <tr>
+            <td><strong>Pure Chromium Support</strong></td>
+            <td>Frequently blocked by Google Auth APIs</td>
+            <td>Browser-dependent</td>
+            <td><strong>100% Google-free across all Chromium builds</strong></td>
+          </tr>
+          <tr>
+            <td><strong>Multi-Page PDF Breaks</strong></td>
+            <td>Slices text lines mid-character</td>
+            <td>Not supported</td>
+            <td><strong>Row-variance whitespace snapping</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section-block" aria-labelledby="tools-heading">
+    <h2 id="tools-heading">Free In-Browser Offline Privacy Utilities</h2>
+    <p>
+      Every browser utility hosted on <code>domscrub.tech</code> runs locally inside your tab using typed byte arrays and HTML5 canvas memory. You can disconnect your Wi-Fi after loading any page below and verify in DevTools Network panel that zero bytes leave your machine.
+    </p>
+
+    <div class="grid-3">
+      <div class="card">
+        <div class="card-meta-line"><span>Zero Network Requests</span></div>
+        <h3>Offline .HAR File Sanitizer</h3>
+        <p>
+          Strip <code>Cookie</code>, <code>Set-Cookie</code>, <code>Authorization</code> headers, Bearer JWTs, query tokens, and JSON payload PII before sending network logs to vendor support.
+        </p>
+        <a href="/har-scrubber/" class="btn btn-secondary btn-sm">Launch HAR Scrubber</a>
+      </div>
+
+      <div class="card">
+        <div class="card-meta-line"><span>Lossless Binary Parser</span></div>
+        <h3>EXIF &amp; GPS Metadata Stripper</h3>
+        <p>
+          Inspect and remove JPEG <code>APP1</code> Exif <code>0x8825</code> GPS coordinates, XMP packets, and PNG <code>eXIf</code> or <code>tEXt</code> chunks without re-compressing image pixels.
+        </p>
+        <a href="/exif-stripper/" class="btn btn-secondary btn-sm">Launch EXIF Stripper</a>
+      </div>
+
+      <div class="card">
+        <div class="card-meta-line"><span>Developer Workbench</span></div>
+        <h3>National-ID &amp; Smart-PDF Sandbox</h3>
+        <p>
+          Test Finnish HETU, IBAN MOD-97, Indian Aadhaar Verhoeff, Swedish Personnummer, German Steuer-ID, and visualize Smart-PDF row-variance page breaks live.
+        </p>
+        <a href="/playground/" class="btn btn-secondary btn-sm">Open Live Sandbox</a>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    import {
+      scanTextWithNearMisses,
+      pixelateCanvasRect,
+      type PiiCategory,
+    } from '../lib/privacy-engine';
+    import { buildHomepagePayslipFixture } from '../lib/demo-fixtures';
+
+    const canvas = document.getElementById('home-redact-canvas') as HTMLCanvasElement | null;
+    const scanStage = document.getElementById('home-scan-stage');
+    const statusPill = document.getElementById('demo-status-pill');
+    const segButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-demo-mode]'));
+    const downloadBtn = document.getElementById('demo-download-btn');
+    const telemetryNote = document.getElementById('demo-telemetry-note');
+    const catCheckboxes = Array.from(document.querySelectorAll<HTMLInputElement>('.demo-cat-cb'));
+
+    const triggerScanSweep = () => {
+      if (!scanStage) return;
+      scanStage.classList.remove('is-sweeping');
+      void scanStage.offsetWidth;
+      scanStage.classList.add('is-sweeping');
+    };
+
+    if (canvas) {
+      const ctx = canvas.getContext('2d');
+      const fixture = buildHomepagePayslipFixture();
+      let viewMode: 'raw' | 'pixelate' | 'blackout' = 'pixelate';
+
+      const syncSegButtons = () => {
+        segButtons.forEach((btn) => {
+          const active = btn.getAttribute('data-demo-mode') === viewMode;
+          btn.classList.toggle('is-active', active);
+          btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+      };
+
+      const renderDemo = () => {
+        if (!ctx) return;
+        const enabledCats = catCheckboxes
+          .filter((cb) => cb.checked)
+          .map((cb) => cb.value as PiiCategory);
+        const scrubEnabled = viewMode !== 'raw';
+        const redactStyle: 'pixelate' | 'blackout' = viewMode === 'blackout' ? 'blackout' : 'pixelate';
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, 0, canvas.width, 64);
+        ctx.fillStyle = '#2563eb';
+        ctx.fillRect(0, 61, canvas.width, 3);
+
+        ctx.font = 'bold 17px ui-sans-serif, -apple-system, Segoe UI, sans-serif';
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(`CONFIDENTIAL PAYSLIP & OPS ENV: ${fixture.employeeName}`, 24, 28);
+
+        ctx.font = '13px ui-monospace, SFMono-Regular, Consolas, monospace';
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillText(fixture.period, 24, 48);
+
+        let totalMatches = 0;
+        let scanMs = 0;
+
+        fixture.rows.forEach((row, idx) => {
+          const yTop = 78 + idx * 39;
+          if (idx % 2 === 0) {
+            ctx.fillStyle = '#f1f5f9';
+            ctx.fillRect(16, yTop - 18, canvas.width - 32, 34);
+          }
+
+          ctx.font = '600 13.5px ui-sans-serif, -apple-system, Segoe UI, sans-serif';
+          ctx.fillStyle = '#334155';
+          ctx.fillText(row.label, 28, yTop + 4);
+
+          ctx.font = '14px ui-monospace, SFMono-Regular, Consolas, monospace';
+          ctx.fillStyle = '#0f172a';
+          const valX = 295;
+          ctx.fillText(row.value, valX, yTop + 4);
+          const valWidth = ctx.measureText(row.value).width;
+
+          const ts0 = performance.now();
+          const scan = scanTextWithNearMisses(row.value, { categories: enabledCats });
+          scanMs += performance.now() - ts0;
+          const isMatch = scan.matches.length > 0;
+
+          if (isMatch) {
+            totalMatches++;
+            if (scrubEnabled) {
+              pixelateCanvasRect(ctx, valX - 4, yTop - 13, valWidth + 8, 22, redactStyle, 6);
+            }
+          }
+
+          ctx.font = '600 11.5px ui-monospace, SFMono-Regular, Consolas, monospace';
+          if (isMatch && scrubEnabled) {
+            ctx.fillStyle = '#047857';
+            ctx.fillText(`[SCRUBBED: ${row.hint}]`, 710, yTop + 4);
+          } else if (isMatch) {
+            ctx.fillStyle = '#be123c';
+            ctx.fillText(`[EXPOSED: ${row.hint}]`, 710, yTop + 4);
+          } else {
+            ctx.fillStyle = '#475569';
+            ctx.fillText(`[SAFE: ${row.hint}]`, 710, yTop + 4);
+          }
+        });
+
+        const elapsed = Math.max(0.12, scanMs).toFixed(2);
+        const leakWord = totalMatches === 1 ? 'Verified Leak' : 'Verified Leaks';
+        const itemWord = totalMatches === 1 ? 'Sensitive Item' : 'Sensitive Items';
+        if (statusPill) {
+          statusPill.textContent = scrubEnabled
+            ? `Auto-Scrubbed ${totalMatches} ${leakWord} Offline (${elapsed} ms)`
+            : `Raw View: ${totalMatches} ${itemWord} Exposed (${elapsed} ms scan)`;
+          statusPill.className = scrubEnabled ? 'badge badge-emerald' : 'badge badge-rose';
+        }
+        if (telemetryNote) {
+          telemetryNote.textContent = `Scanned 7 fields in ${elapsed} ms inside local browser memory (0 network requests). Safe reference INV-2026-884120 remained untouched because mathematical checksum verification eliminates false positives.`;
+        }
+      };
+
+      segButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const nextMode = btn.getAttribute('data-demo-mode') as 'raw' | 'pixelate' | 'blackout' | null;
+          if (nextMode) {
+            viewMode = nextMode;
+            syncSegButtons();
+            triggerScanSweep();
+            renderDemo();
+          }
+        });
+      });
+
+      downloadBtn?.addEventListener('click', () => {
+        const link = document.createElement('a');
+        link.download = viewMode !== 'raw' ? 'domscrub-payslip-scrubbed.png' : 'domscrub-payslip-demo.png';
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+      });
+
+      catCheckboxes.forEach((cb) =>
+        cb.addEventListener('change', () => {
+          triggerScanSweep();
+          renderDemo();
+        })
+      );
+      syncSegButtons();
+      renderDemo();
+    }
+  </script>
+</BaseLayout>

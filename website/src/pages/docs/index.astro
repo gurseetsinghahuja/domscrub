@@ -1,0 +1,305 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+const docsSchema = {
+  '@type': 'TechArticle',
+  headline: 'DOMScrub Developer Documentation: npm SDK, Smart-Canvas-PDF, Playwright, GitHub Action & Country Validators',
+  url: 'https://domscrub.tech/docs/',
+  author: { '@id': 'https://domscrub.tech/about/#gurseet-singh' },
+  publisher: { '@id': 'https://domscrub.tech/#organization' },
+  description:
+    'Complete API documentation and copy-paste examples for domscrub, smart-canvas-pdf, Playwright safeScreenshot(), GitHub Action gurseetsinghahuja/domscrub@v1, and contributing new country checksum validators.',
+};
+---
+<BaseLayout
+  title="Developer Docs: domscrub SDK, PDF & GitHub Action | DOMScrub"
+  description="Copy-paste guides for npm i domscrub, smart-canvas-pdf, Playwright safeScreenshot(), GitHub Action CI leak scanning, and 20-line Country Validator PRs."
+  canonicalPath="/docs/"
+  ogType="article"
+  extraSchemas={[docsSchema]}
+>
+  <section class="tool-intro">
+    <h1>DOMScrub Developer &amp; Contributor Documentation</h1>
+    <p>
+      Every package in the DOMScrub monorepo ships pure ECMAScript modules with complete TypeScript <code>.d.ts</code> declarations and zero runtime dependencies. Jump directly to any surface below to integrate mathematical PII redaction, smart-pagination PDF generation, Playwright screenshot masking, or CI pull-request leak guards.
+    </p>
+
+    <div class="hero-actions" style="margin-top: 1rem;">
+      <a href="#domscrub-sdk" class="btn btn-secondary btn-sm">1. domscrub SDK &amp; CLI</a>
+      <a href="#playwright-fixture" class="btn btn-secondary btn-sm">2. Playwright safeScreenshot</a>
+      <a href="#smart-canvas-pdf" class="btn btn-secondary btn-sm">3. smart-canvas-pdf</a>
+      <a href="#github-action" class="btn btn-secondary btn-sm">4. GitHub Action CI</a>
+      <a href="#contribute-validators" class="btn btn-primary btn-sm">5. Add Country Validator PR</a>
+    </div>
+  </section>
+
+  <section class="section-block" id="domscrub-sdk">
+    <h2>1. Core SDK &amp; CLI (<code>npm i domscrub</code>)</h2>
+    <p>
+      The <code>domscrub</code> package exposes sub-path exports for text and live DOM coordinate scanning (<code>domscrub</code>), modular country checksum validators (<code>domscrub/validators</code>), offline HAR scrubbing (<code>domscrub/har</code>), lossless binary EXIF stripping (<code>domscrub/exif</code>), and Playwright integration (<code>domscrub/playwright</code>).
+    </p>
+
+    <div class="cmd-block" style="margin-bottom: 1rem;">
+      <span>npm install domscrub</span>
+      <button type="button" class="copy-btn" data-copy-text="npm install domscrub">Copy</button>
+    </div>
+
+    <div class="code-header">
+      <span>Browser Pre-Raster DOM Coordinates &amp; Text Redaction</span>
+      <button
+        type="button"
+        class="copy-btn"
+        data-copy-text="import { scanText, redactTextWithStats, scanDomCoordinates, applyCanvasRedactions } from 'domscrub';"
+      >
+        Copy Import
+      </button>
+    </div>
+    <pre><code>import &#123;
+  scanText,
+  redactTextWithStats,
+  scanDomCoordinates,
+  applyCanvasRedactions,
+&#125; from 'domscrub';
+import &#123; scrubHarString &#125; from 'domscrub/har';
+import &#123; inspectImageMetadata, stripImageMetadata &#125; from 'domscrub/exif';
+
+// 1. Mathematical check-digit text redaction (MOD-97, MOD-31, Verhoeff, Luhn, API keys)
+const &#123; text: safeText, matches &#125; = redactTextWithStats(rawPayrollStatementText);
+
+// 2. Sub-5ms live Light + open Shadow DOM coordinate scan (zero OCR)
+const rects = scanDomCoordinates(document.documentElement);
+applyCanvasRedactions(capturedCanvas, rects, &#123;
+  mode: 'pixelate',
+  blockSize: 8,
+  dpr: window.devicePixelRatio,
+&#125;);
+
+// 3. Sanitize .har network logs &amp; strip binary EXIF 0x8825 GPS tags losslessly
+const &#123; har, stats &#125; = scrubHarString(rawHarJson);
+const &#123; bytes: cleanJpegBytes &#125; = stripImageMetadata(rawPhotoUint8Array);</code></pre>
+
+    <h3>Zero-Dependency Terminal CLI (<code>npx domscrub</code>)</h3>
+    <p>
+      Sanitize recorded DevTools network archives, strip embedded smartphone GPS tags from JPEG and PNG assets, or scan entire repository fixture directories directly from your terminal or git pre-commit hook. Every command runs on standard Node 20+ streams without requiring Python, ExifTool binaries, or native C++ build toolchains.
+    </p>
+    <div class="code-header">
+      <span>CLI Commands</span>
+      <button type="button" class="copy-btn" data-copy-text="npx domscrub har trace.har trace.scrubbed.har">Copy</button>
+    </div>
+    <pre><code>npx domscrub har session.har session.scrubbed.har
+npx domscrub exif mobile-photo.jpg --out clean-photo.jpg
+npx domscrub scan ./tests/fixtures --json</code></pre>
+  </section>
+
+  <section class="section-block" id="playwright-fixture">
+    <h2>2. Playwright E2E Privacy Helper (<code>domscrub/playwright</code>)</h2>
+    <p>
+      End-to-end test failures frequently upload full-page failure screenshots to shared CI storage buckets while staging databases contain realistic customer emails, national identifiers, or test tokens. Use <code>safeScreenshot(page)</code> to mask live DOM coordinates automatically before pixels hit disk and restore the DOM cleanly in a <code>finally</code> block.
+    </p>
+
+    <div class="code-header">
+      <span>tests/checkout.spec.ts</span>
+      <button
+        type="button"
+        class="copy-btn"
+        data-copy-text="import { safeScreenshot } from 'domscrub/playwright';"
+      >
+        Copy Import
+      </button>
+    </div>
+    <pre><code>import &#123; test, expect &#125; from '@playwright/test';
+import &#123; safeScreenshot &#125; from 'domscrub/playwright';
+
+test('captures billing summary with zero leaked IBANs or tokens', async (&#123; page &#125;) =&gt; &#123;
+  await page.goto('https://staging.example.internal/billing');
+  const pngBuffer = await safeScreenshot(page, &#123;
+    path: 'artifacts/billing-safe.png',
+    fullPage: true,
+  &#125;);
+  expect(pngBuffer.byteLength).toBeGreaterThan(0);
+&#125;);</code></pre>
+  </section>
+
+  <section class="section-block" id="smart-canvas-pdf">
+    <h2>3. Smart Whitespace PDF Engine (<code>npm i smart-canvas-pdf</code>)</h2>
+    <p>
+      Popular client-side wrappers bundle over 300 KB of code yet slice tall canvases at rigid A4 pixel intervals, bisecting lines of text and table rows. At roughly 15 KB with zero dependencies, <code>smart-canvas-pdf</code> evaluates horizontal pixel-row luminance variance around candidate breaks to locate crisp whitespace corridors and writes byte-accurate binary PDF 1.4 documents.
+    </p>
+
+    <div class="cmd-block" style="margin-bottom: 1rem;">
+      <span>npm install smart-canvas-pdf</span>
+      <button type="button" class="copy-btn" data-copy-text="npm install smart-canvas-pdf">Copy</button>
+    </div>
+
+    <div class="code-header">
+      <span>Browser &amp; Node Binary PDF 1.4 Generation</span>
+      <button
+        type="button"
+        class="copy-btn"
+        data-copy-text="import { canvasToSmartPdf, computeSmartPageSlices, buildPdfFromJpegs } from 'smart-canvas-pdf';"
+      >
+        Copy Import
+      </button>
+    </div>
+    <pre><code>import &#123;
+  canvasToSmartPdf,
+  computeSmartPageSlices,
+  buildPdfFromJpegs,
+  PAPER_SIZES,
+&#125; from 'smart-canvas-pdf';
+
+// One-call browser export from any HTMLCanvasElement or OffscreenCanvas
+const pdfBytes = await canvasToSmartPdf(stitchedCanvas, &#123;
+  paper: 'a4',
+  orientation: 'portrait',
+  title: 'Sanitized Customer Audit Report',
+  url: 'https://app.example.internal/audit',
+  jpegQuality: 0.92,
+&#125;);</code></pre>
+  </section>
+
+  <section class="section-block" id="github-action">
+    <h2>4. GitHub Action Pull-Request Guard (<code>gurseetsinghahuja/domscrub@v1</code>)</h2>
+    <p>
+      Add our zero-dependency Node 20 GitHub Action to any repository so pull requests automatically fail with inline file annotations and a Markdown job summary whenever someone commits an unsanitized <code>.har</code> file, a JPEG or PNG carrying binary EXIF <code>0x8825</code> GPS coordinates, or exposed API keys.
+    </p>
+
+    <div class="code-header">
+      <span>.github/workflows/privacy-guard.yml</span>
+      <button
+        type="button"
+        class="copy-btn"
+        data-copy-text="uses: gurseetsinghahuja/domscrub@v1"
+      >
+        Copy Action Ref
+      </button>
+    </div>
+    <pre><code>name: DOMScrub Privacy Guard
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  privacy-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scan repo for unsanitized HARs, EXIF GPS &amp; leaked secrets
+        uses: gurseetsinghahuja/domscrub@v1
+        with:
+          paths: '.'
+          fail_on_leak: 'true'
+          check_har: 'true'
+          check_exif: 'true'
+          check_secrets: 'true'</code></pre>
+  </section>
+
+  <section class="section-block" id="contribute-validators">
+    <h2>5. Contribute a 20-Line Country Validator PR</h2>
+    <p>
+      DOMScrub is engineered for international community contributions. Each national identity or tax checksum lives in its own isolated 30 to 60 line file inside <code>packages/domscrub/src/validators/&lt;country&gt;.mjs</code> with zero coupling to browser internals, making it straightforward to implement and test your country's official check-digit algorithm.
+    </p>
+
+    <div class="code-header">
+      <span>packages/domscrub/src/validators/nl-bsn.mjs (Example 11-Proef Template)</span>
+      <button
+        type="button"
+        class="copy-btn"
+        data-copy-text="https://github.com/gurseetsinghahuja/domscrub"
+      >
+        Copy Repo URL
+      </button>
+    </div>
+    <pre><code>export const nlBsnValidator = Object.freeze(&#123;
+  id: 'nl-bsn',
+  label: 'Dutch Burgerservicenummer (BSN)',
+  category: 'national-id',
+  country: 'NL',
+  detect(text) &#123;
+    const matches = [];
+    const re = /\b\d&#123;9&#125;\b/g;
+    let m;
+    while ((m = re.exec(text)) !== null) &#123;
+      const d = m[0].split('').map(Number);
+      const sum = 9*d[0] + 8*d[1] + 7*d[2] + 6*d[3] + 5*d[4] + 4*d[5] + 3*d[6] + 2*d[7] - 1*d[8];
+      if (sum !== 0 &amp;&amp; sum % 11 === 0) &#123;
+        matches.push(&#123;
+          start: m.index,
+          end: m.index + 9,
+          value: m[0],
+          id: 'nl-bsn',
+          label: 'Dutch BSN',
+          category: 'national-id',
+          country: 'NL',
+          confidence: 0.98,
+        &#125;);
+      &#125;
+    &#125;
+    return matches;
+  &#125;,
+&#125;);</code></pre>
+
+    <h3>Open Country Checksum Roadmap (Help Us Reach 30+ Countries)</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Country / Region</th>
+            <th>Identifier Name</th>
+            <th>Mathematical Checksum Algorithm</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Finland, Sweden, Germany</td>
+            <td>HETU, Personnummer, Steuer-ID</td>
+            <td>MOD-31, Luhn-10, ISO 7064 Mod 11,10</td>
+            <td><span class="badge badge-emerald">Shipped in v1.0</span></td>
+          </tr>
+          <tr>
+            <td>India, United States, Global</td>
+            <td>Aadhaar, SSN, IBAN, Cards</td>
+            <td>Verhoeff D5, SSA Bounds, MOD-97, Luhn</td>
+            <td><span class="badge badge-emerald">Shipped in v1.0</span></td>
+          </tr>
+          <tr>
+            <td>Netherlands &amp; Belgium</td>
+            <td>BSN / Rijksregisternummer</td>
+            <td>Weighted 11-Proef / MOD-97</td>
+            <td><span class="badge badge-cyan">Good First PR</span></td>
+          </tr>
+          <tr>
+            <td>France &amp; Spain</td>
+            <td>NIR (INSEE) / DNI &amp; NIE</td>
+            <td>MOD-97 key / MOD-23 letter table</td>
+            <td><span class="badge badge-cyan">Good First PR</span></td>
+          </tr>
+          <tr>
+            <td>Brazil, Canada &amp; UK</td>
+            <td>CPF, SIN, NHS Number</td>
+            <td>Double MOD-11, Luhn-9, Weighted MOD-11</td>
+            <td><span class="badge badge-cyan">Good First PR</span></td>
+          </tr>
+          <tr>
+            <td>Poland, Norway &amp; Denmark</td>
+            <td>PESEL, Fodselsnummer, CPR</td>
+            <td>Weighted 1-3-7-9 MOD-10 &amp; MOD-11</td>
+            <td><span class="badge badge-cyan">Good First PR</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="hero-actions">
+      <a
+        href="https://github.com/gurseetsinghahuja/domscrub"
+        class="btn btn-primary"
+        rel="noopener noreferrer"
+      >
+        Fork Repository &amp; Submit a Validator PR on GitHub
+      </a>
+    </div>
+  </section>
+</BaseLayout>

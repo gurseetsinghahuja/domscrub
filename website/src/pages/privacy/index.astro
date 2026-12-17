@@ -1,0 +1,92 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+---
+<BaseLayout
+  title="Privacy Policy: Zero-Telemetry & connect-src 'none' | DOMScrub"
+  description="Verifiable zero-telemetry privacy policy for the DOMScrub MV3 extension and domscrub.tech offline tools, enforced by CSP connect-src 'none' with zero uploads."
+  canonicalPath="/privacy/"
+  ogType="article"
+>
+  <section class="tool-intro">
+    <h1>DOMScrub Zero-Telemetry Privacy Policy</h1>
+    <p>
+      <strong>Last Updated: December 16, 2026.</strong> DOMScrub is built and maintained by <strong>Gurseet Singh</strong> under a strict privacy-by-architecture rule: we do not collect, transmit, store, log, or monetize any personal data, screenshots, DOM text, HAR network captures, or images across either the DOMScrub browser extension or <code>https://domscrub.tech</code>.
+    </p>
+  </section>
+
+  <section class="section-block">
+    <h2>1. Browser-Enforced Network Isolation (<code>connect-src 'none'</code>)</h2>
+    <p>
+      Unlike privacy policies that ask you to trust company promises, DOMScrub enforces offline execution through the browser's own Content Security Policy engine. Our Manifest V3 configuration declares <code>connect-src 'none'</code> on all extension pages, which instructs Chrome, Pure Chromium, Brave, Edge, and Firefox to block every outbound network API at the engine boundary.
+    </p>
+    <p>
+      Even when you capture a confidential banking statement, clinical record portal, internal cloud console, or government identity form, the browser runtime physically prevents extension pages from invoking <code>fetch()</code>, <code>XMLHttpRequest</code>, <code>WebSocket</code>, or <code>navigator.sendBeacon()</code> to transmit a single byte outside your local machine.
+    </p>
+  </section>
+
+  <section class="section-block">
+    <h2>2. Honest Single-Purpose Manifest V3 Permissions</h2>
+    <p>
+      DOMScrub requests only the five narrowest browser permissions required to capture user-triggered screenshots, compute pre-raster DOM PII coordinates, retain local canvas buffers, and write sanitized exports to disk. We never request <code>&lt;all_urls&gt;</code>, <code>host_permissions</code>, <code>cookies</code>, <code>history</code>, or <code>chrome.identity</code>.
+    </p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Permission</th>
+            <th>Single-Purpose Technical Justification</th>
+            <th>Data Retention Scope</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>activeTab</code></td>
+            <td>Grants temporary access strictly to the current tab after you explicitly click the DOMScrub icon or shortcut.</td>
+            <td>Expires automatically when the tab closes or navigates.</td>
+          </tr>
+          <tr>
+            <td><code>scripting</code></td>
+            <td>Executes the scroll-capture stitcher and <code>&lt;5ms</code> pre-raster DOM coordinate scanner on the active tab.</td>
+            <td>Ephemeral bounding boxes passed directly to local studio viewer.</td>
+          </tr>
+          <tr>
+            <td><code>storage</code></td>
+            <td>Saves your local redaction toggles (pixelate vs blackout, paper format, enabled categories) in <code>chrome.storage.local</code>.</td>
+            <td>Stored solely on your local disk; never synced to cloud accounts.</td>
+          </tr>
+          <tr>
+            <td><code>unlimitedStorage</code></td>
+            <td>Allows local IndexedDB buffers to hold high-DPI full-page canvas captures before you export or delete them.</td>
+            <td>100% local to your browser profile; cleared in one click anytime.</td>
+          </tr>
+          <tr>
+            <td><code>downloads</code></td>
+            <td>Writes your final sanitized PNG, JPEG, WebP, Smart-PDF, or scrubbed HAR/EXIF file to your Downloads folder.</td>
+            <td>Written directly to your local filesystem.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section-block">
+    <h2>3. Offline Web Tools on <code>domscrub.tech</code></h2>
+    <p>
+      Our companion web utilities (<a href="/har-scrubber/">Offline HAR Sanitizer</a>, <a href="/exif-stripper/">Binary EXIF &amp; GPS Stripper</a>, and <a href="/playground/">PII &amp; Smart-PDF Sandbox</a>) execute 100% client-side inside your browser tab's JavaScript memory using local <code>FileReader</code>, <code>Uint8Array</code>, and <code>HTMLCanvasElement</code> interfaces with zero server-side processing.
+    </p>
+    <p>
+      This website loads zero Google Fonts, zero third-party CDN scripts, zero advertising pixels, zero analytics trackers, and zero tracking cookies. Once a tool page finishes loading, you can turn off Wi-Fi or unplug Ethernet and perform all HAR scrubbing and EXIF metadata removal completely offline.
+    </p>
+  </section>
+
+  <section class="section-block">
+    <h2>4. EU GDPR Compliance &amp; Responsible Disclosure Contact</h2>
+    <p>
+      Because neither the DOMScrub browser extension nor <code>domscrub.tech</code> transmits, logs, or processes personal data on remote servers, no user accounts, persistent tracking identifiers, or third-party data sub-processors exist anywhere in our architecture. Static documentation and tool pages are delivered as plain HTML, CSS, and JavaScript assets over HTTPS.
+    </p>
+    <p>
+      For privacy inquiries, EU GDPR compliance verification, open-source governance questions, or responsible security vulnerability disclosures, contact project maintainer <strong>Gurseet Singh</strong> directly via email at <code>gurseet@domscrub.tech</code> or <code>security@domscrub.tech</code>, or open a public issue in our <a href="https://github.com/gurseetsinghahuja/domscrub" rel="noopener noreferrer">GitHub monorepo</a>.
+    </p>
+  </section>
+</BaseLayout>
