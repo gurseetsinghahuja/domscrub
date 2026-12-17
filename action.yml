@@ -1,0 +1,53 @@
+name: 'DOMScrub Privacy & Leak Guard'
+description: 'Zero-dependency Node 20 scanner catching unsanitized HAR files, image EXIF GPS tags, and leaked secrets or PII in pull requests.'
+author: 'Gurseet Singh'
+
+branding:
+  icon: 'shield'
+  color: 'green'
+
+inputs:
+  paths:
+    description: 'Comma or newline separated relative files or directories to scan.'
+    required: false
+    default: '.'
+  fail_on_leak:
+    description: 'Exit with status code 1 when one or more leaks are detected.'
+    required: false
+    default: 'true'
+  check_har:
+    description: 'Scan .har HTTP archives for unsanitized cookies, auth headers, query tokens, and bearer JWTs.'
+    required: false
+    default: 'true'
+  check_exif:
+    description: 'Scan .jpg, .jpeg, and .png images for embedded binary EXIF GPSInfo (0x8825) tags.'
+    required: false
+    default: 'true'
+  check_secrets:
+    description: 'Scan text fixtures, configs, and logs for live API keys, PATs, AWS keys, and private keys.'
+    required: false
+    default: 'true'
+  check_pii:
+    description: 'Scan text fixtures and logs for mathematically valid Finnish HETU and ISO 13616 MOD-97 IBANs.'
+    required: false
+    default: 'false'
+  ignore_paths:
+    description: 'Optional comma-separated path prefixes or directory names to exclude from scanning.'
+    required: false
+    default: ''
+
+outputs:
+  leaks_found:
+    description: 'Total number of privacy, metadata, or secret leaks detected.'
+  files_scanned:
+    description: 'Total number of files inspected.'
+  har_leaks:
+    description: 'Count of unsanitized HAR archive findings.'
+  exif_leaks:
+    description: 'Count of binary EXIF GPS image findings.'
+  secret_leaks:
+    description: 'Count of live secret and PII findings.'
+
+runs:
+  using: 'node20'
+  main: 'action/index.mjs'

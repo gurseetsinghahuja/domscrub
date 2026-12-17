@@ -1,0 +1,51 @@
+name: Country National ID or Tax Checksum Validator
+description: Propose or claim a new country mathematical PII checksum validator for packages/domscrub
+title: "[Validator]: <Country Name> (<ISO-2>) <Identifier Name>"
+labels: ["enhancement", "validator", "good first issue"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Help DOMScrub reach 30+ country validators with zero false positives! Never paste real citizen numbers here; use only official test vectors or synthetic check-digit examples.
+  - type: input
+    id: country
+    attributes:
+      label: Country & ISO 3166-1 Alpha-2 Code
+      description: "Example: Norway (NO), France (FR), Poland (PL), Brazil (BR), Canada (CA)"
+      placeholder: "Norway (NO)"
+    validations:
+      required: true
+  - type: input
+    id: identifier
+    attributes:
+      label: Official Identifier Name
+      description: Official national ID, personal identity code, or tax number name.
+      placeholder: "Fodselsnummer (11-digit National Identity Number)"
+    validations:
+      required: true
+  - type: textarea
+    id: algorithm
+    attributes:
+      label: Official Check-Digit Specification & Mathematical Rule
+      description: Link to the public government specification and summarize the modulo or polynomial check-digit formula.
+      placeholder: "Weighted Modulo-11 over two check digits (k1 and k2) plus valid calendar birth date check."
+    validations:
+      required: true
+  - type: textarea
+    id: test_vectors
+    attributes:
+      label: Synthetic Valid & Invalid Test Vectors
+      description: Provide at least two mathematically valid synthetic examples and two single-digit-flipped invalid examples.
+      placeholder: |
+        Valid synthetic: ...
+        Invalid (flipped check digit): ...
+    validations:
+      required: true
+  - type: checkboxes
+    id: claim
+    attributes:
+      label: Contribution Status
+      options:
+        - label: I would like to submit a pull request implementing this validator in `packages/domscrub/src/validators/`.
+        - label: I confirm all examples above are 100% synthetic or official public documentation samples.
+          required: true

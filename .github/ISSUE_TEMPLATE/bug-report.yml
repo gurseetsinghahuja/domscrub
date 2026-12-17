@@ -1,0 +1,43 @@
+name: Bug Report
+description: Report a defect across domscrub, smart-canvas-pdf, the GitHub Action, Browser Extension, or domscrub.tech
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Privacy Reminder**: Never upload unsanitized `.har` files, unstripped photos, or real personal identifiers to a public GitHub issue. For security vulnerabilities, email `security@domscrub.tech` privately instead.
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Ecosystem Surface
+      options:
+        - "domscrub (npm SDK / CLI / Playwright)"
+        - "smart-canvas-pdf (npm PDF 1.4 Engine)"
+        - "GitHub Action (gurseetsinghahuja/domscrub@v1)"
+        - "DOMScrub Browser Extension (Chrome / Pure Chromium / Brave / Edge / Firefox)"
+        - "domscrub.tech Offline Web Tools (/har-scrubber/, /exif-stripper/, /playground/)"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment Details
+      description: Node.js version, browser name and version, and operating system.
+      placeholder: "Node.js 22.11.0 / Ungoogled-Chromium 131 on Linux"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Minimal Synthetic Reproduction Steps
+      description: Exact steps or minimal code snippet using synthetic dummy data to reproduce the issue.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs Actual Behavior
+      description: Explain what should happen and what happened instead.
+    validations:
+      required: true

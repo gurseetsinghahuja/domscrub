@@ -1,0 +1,42 @@
+{
+  "name": "domscrub-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Zero-OCR offline PII and secret DOM redactor, smart page-break PDF engine, HAR and EXIF leak guard GitHub Action, and privacy-first MV3 browser extension.",
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "license": "MIT",
+  "author": "Gurseet Singh <gurseet@domscrub.tech> (https://domscrub.tech)",
+  "homepage": "https://domscrub.tech",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gurseetsinghahuja/domscrub.git"
+  },
+  "bugs": {
+    "url": "https://github.com/gurseetsinghahuja/domscrub/issues"
+  },
+  "keywords": [
+    "pii-redaction",
+    "privacy",
+    "har-sanitizer",
+    "exif-stripper",
+    "smart-pdf",
+    "chromium-extension",
+    "manifest-v3",
+    "playwright",
+    "github-action"
+  ],
+  "scripts": {
+    "test:supply-chain": "node --test action/supply-chain-guard.test.mjs",
+    "test:action": "node --test action/action.test.mjs",
+    "test:packages": "node --test packages/domscrub/tests/domscrub.test.mjs packages/smart-canvas-pdf/tests/pdf.test.mjs",
+    "test:extension": "node extension/tests/run-tests.mjs",
+    "test:website": "node website/tests/audit-dist.mjs",
+    "test": "npm run test:supply-chain && npm run test:action && npm run test:packages && npm run test:extension"
+  }
+}

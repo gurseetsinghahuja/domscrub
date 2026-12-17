@@ -1,0 +1,35 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+website/dist/
+.astro/
+website/.astro/
+extension/dist/*.crx
+extension/dist/*.pem
+extension/dist/*.zip
+extension/dist/unpacked/
+
+# Logs and test artifacts
+*.log
+npm-debug.log*
+coverage/
+.tmp/
+
+# Environment and credentials
+.env
+.env.*
+!.env.example
+
+# Local AI workspace instructions
+GEMINI.md
+.gemini/
+CLAUDE.md
+.claude/
+AGENTS.md
+.cursor*
+
+# OS metadata
+.DS_Store
+Thumbs.db

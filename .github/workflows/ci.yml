@@ -1,0 +1,62 @@
+name: DOMScrub Monorepo CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  test-matrix:
+    name: Verify All 4 Surfaces (Node ${{ matrix.node-version }})
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [20, 22]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@1d0ff469b7ec7b3cb9d8673fde0c81c44821de2a # v4.2.0
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      - name: Run Supply-Chain, Trojan-Source, and Validator ReDoS PR Guard
+        run: node --test action/supply-chain-guard.test.mjs
+
+      - name: Run GitHub Action Leak Guard unit tests
+        run: node --test action/action.test.mjs
+
+      - name: Run smart-canvas-pdf binary PDF 1.4 unit tests
+        run: node --test packages/smart-canvas-pdf/tests/pdf.test.mjs
+
+      - name: Run domscrub SDK, validator, HAR, EXIF, and CLI unit tests
+        run: node --test packages/domscrub/tests/domscrub.test.mjs
+
+      - name: Run MV3 Browser Extension privacy & Pure Chromium audit tests
+        run: node extension/tests/run-tests.mjs
+
+      - name: Dogfood DOMScrub Privacy & Leak Guard on repository
+        env:
+          INPUT_PATHS: "."
+          INPUT_FAIL_ON_LEAK: "true"
+          INPUT_CHECK_HAR: "true"
+          INPUT_CHECK_EXIF: "true"
+          INPUT_CHECK_SECRETS: "true"
+          INPUT_IGNORE_PATHS: "packages/domscrub/tests,extension/tests,website/src"
+        run: node action/index.mjs
+
+      - name: Install, build, and audit domscrub.tech static website
+        run: |
+          npm --prefix website install --no-audit --no-fund
+          npm --prefix website run build
+          node website/tests/audit-dist.mjs
