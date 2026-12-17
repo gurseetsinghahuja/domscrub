@@ -1,4 +1,4 @@
-name: Publish Packages with OIDC Provenance
+name: Publish Release Assets & npm Provenance
 
 on:
   release:
@@ -8,11 +8,11 @@ on:
 permissions: {}
 
 jobs:
-  publish-npm:
-    name: Verify & Publish domscrub + smart-canvas-pdf (OIDC Provenance)
+  publish-release:
+    name: Verify, Upload Extension ZIPs & Publish npm Packages (OIDC Provenance)
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      contents: write
       id-token: write
 
     steps:
@@ -30,14 +30,37 @@ jobs:
       - name: Run Supply-Chain, Leak Guard, SDK, PDF, and Extension tests
         run: npm test
 
+      - name: Build deterministic Chromium & Firefox MV3 release ZIPs
+        run: node extension/scripts/package-extension.mjs
+
+      - name: Attach reproducible Chromium & Firefox ZIPs to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ github.event.release.tag_name || 'v1.0.0' }}
+        run: |
+          gh release upload "$RELEASE_TAG" \
+            extension/dist/domscrub-chromium-v1.0.0.zip \
+            extension/dist/domscrub-firefox-v1.0.0.zip \
+            --clobber
+
       - name: Publish smart-canvas-pdf with SLSA OIDC Provenance
         working-directory: packages/smart-canvas-pdf
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: npm publish --provenance --access public
+        run: |
+          if npm view "smart-canvas-pdf@$(node -p "require('./package.json').version")" version >/dev/null 2>&1; then
+            echo "smart-canvas-pdf already published at this version; skipping."
+          else
+            npm publish --provenance --access public
+          fi
 
       - name: Publish domscrub with SLSA OIDC Provenance
         working-directory: packages/domscrub
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: npm publish --provenance --access public
+        run: |
+          if npm view "domscrub@$(node -p "require('./package.json').version")" version >/dev/null 2>&1; then
+            echo "domscrub already published at this version; skipping."
+          else
+            npm publish --provenance --access public
+          fi
