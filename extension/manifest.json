@@ -1,0 +1,56 @@
+{
+  "manifest_version": 3,
+  "name": "DOMScrub: Offline PII Redactor, Full Page Screenshot & PDF",
+  "short_name": "DOMScrub",
+  "version": "1.0.0",
+  "author": "Gurseet Singh",
+  "homepage_url": "https://domscrub.tech",
+  "description": "Auto-blur IDs, IBANs, emails, and API keys offline. Capture full-page screenshots and smart page-break PDFs with zero tracking.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "DOMScrub: Capture & Auto-Redact Page",
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "background": {
+    "service_worker": "background/service-worker.js",
+    "type": "module"
+  },
+  "options_page": "options/options.html",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage",
+    "unlimitedStorage",
+    "downloads"
+  ],
+  "commands": {
+    "capture-full-page": {
+      "suggested_key": {
+        "default": "Alt+Shift+P",
+        "mac": "Alt+Shift+P"
+      },
+      "description": "Capture and auto-redact full page screenshot"
+    },
+    "capture-visible": {
+      "suggested_key": {
+        "default": "Alt+Shift+V",
+        "mac": "Alt+Shift+V"
+      },
+      "description": "Capture and auto-redact visible viewport"
+    }
+  },
+  "content_security_policy": {
+    "extension_pages": "default-src 'self'; script-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; connect-src 'none'; object-src 'none'"
+  }
+}

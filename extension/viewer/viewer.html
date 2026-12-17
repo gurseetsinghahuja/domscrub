@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DOMScrub Studio</title>
+    <link rel="icon" type="image/png" href="../icons/icon32.png" />
+    <link rel="stylesheet" href="viewer.css" />
+  </head>
+  <body>
+    <div class="app">
+      <!-- Top Studio Toolbar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="logo-wrap" title="DOMScrub: 100% Offline PII Redaction &amp; Screenshot Studio">
+            <img src="../icons/icon32.png" alt="" width="24" height="24" />
+          </div>
+          <div class="doc-meta">
+            <input
+              id="titleInput"
+              class="title-input"
+              type="text"
+              value="Loading capture..."
+              aria-label="Capture title"
+              spellcheck="false"
+            />
+            <div class="meta-row">
+              <span id="metaDims" class="meta-chip">0 x 0 px</span>
+              <span id="metaMode" class="meta-chip">Full Page</span>
+              <span id="metaPrivacy" class="meta-chip privacy-chip" title="Stored locally inside your browser only. Zero cloud uploads.">
+                100% Offline
+              </span>
+              <button id="btnKeepPrivate" class="meta-action hidden" type="button" title="Save this private capture into your local history">
+                Save to History
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <button id="btnOpenScrubber" class="btn-secondary" type="button" title="Offline .HAR network &amp; image EXIF GPS file sanitizer">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              <path d="m9 12 2 2 4-4"/>
+            </svg>
+            <span>Scrub HAR / EXIF</span>
+          </button>
+
+          <button id="btnImportImage" class="icon-btn" type="button" title="Open local image (or drop / Ctrl+V paste into Studio)" aria-label="Open local image">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+          </button>
+          <input id="fileImportInput" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" aria-label="Import image file" />
+
+          <button id="btnOptions" class="icon-btn" type="button" title="DOMScrub Options (PII Rules, Format, Subfolder, Smart PDF)" aria-label="DOMScrub Options">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"/>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+            </svg>
+          </button>
+
+          <button id="btnTheme" class="icon-btn" type="button" title="Switch to dark theme" aria-label="Switch to dark theme">
+            <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+            </svg>
+            <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="4"/>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+            </svg>
+          </button>
+
+          <button id="btnHistory" class="btn-secondary" type="button" title="Open local capture history">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9"/>
+              <polyline points="12 7 12 12 15.5 14"/>
+            </svg>
+            <span>History</span>
+          </button>
+
+          <button id="btnCopy" class="btn-secondary" type="button" title="Copy redacted PNG to clipboard for ChatGPT, Claude, or GitHub (Ctrl+Shift+C)">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="9" y="9" width="13" height="13" rx="2"/>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+            </svg>
+            <span>Copy</span>
+          </button>
+
+          <div class="split-btn" id="downloadGroup">
+            <button id="btnDownloadPng" class="btn-primary" type="button" title="Download redacted image in your default format">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+              <span id="saveBtnLabel">Save PNG</span>
+            </button>
+            <button id="btnDownloadMenu" class="btn-primary split-caret" type="button" aria-label="More image formats">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="6 9 12 15 18 9"/>
+              </svg>
+            </button>
+            <div id="downloadPopover" class="popover hidden">
+              <button type="button" class="pop-item" data-fmt="png">
+                <strong>PNG (Lossless)</strong>
+                <small>Sharpest pixels for UI &amp; code</small>
+              </button>
+              <button type="button" class="pop-item" data-fmt="jpeg">
+                <strong>JPEG (92% Quality)</strong>
+                <small>Smaller file for sharing</small>
+              </button>
+              <button type="button" class="pop-item" data-fmt="webp">
+                <strong>WebP (90% Quality)</strong>
+                <small>Compact modern web format</small>
+              </button>
+            </div>
+          </div>
+
+          <button id="btnPdfModal" class="btn-accent" type="button" title="Export as single-page or smart page-break PDF">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <polyline points="14 2 14 8 20 8"/>
+              <line x1="8" y1="13" x2="16" y2="13"/>
+              <line x1="8" y1="17" x2="13" y2="17"/>
+            </svg>
+            <span>PDF</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Editor Tools Strip -->
+      <nav class="toolbar" aria-label="Annotation and PII redaction tools">
+        <div class="tool-group">
+          <button class="tool-btn active" data-tool="select" type="button" title="Select / Move / Resize boxes (V)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m4 4 7 17 2.5-7.5L21 11 4 4z"/>
+            </svg>
+            <span>Select</span>
+          </button>
+          <button class="tool-btn" data-tool="crop" type="button" title="Crop screenshot (C)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 2v14a2 2 0 0 0 2 2h14"/>
+              <path d="M18 22V8a2 2 0 0 0-2-2H2"/>
+            </svg>
+            <span>Crop</span>
+          </button>
+        </div>
+
+        <div class="tool-divider"></div>
+
+        <div class="tool-group">
+          <button class="tool-btn redact-btn" data-tool="redact" type="button" title="Draw custom Pixelate / Blackout redaction box (B)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2"/>
+              <path d="M3 9h18M3 15h18M9 3v18M15 3v18"/>
+            </svg>
+            <span>Redact</span>
+          </button>
+          <button class="tool-btn" data-tool="arrow" type="button" title="Arrow (A)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="5" y1="19" x2="19" y2="5"/>
+              <polyline points="10 5 19 5 19 14"/>
+            </svg>
+            <span>Arrow</span>
+          </button>
+          <button class="tool-btn" data-tool="rect" type="button" title="Rectangle (R)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="4" y="5" width="16" height="14" rx="2"/>
+            </svg>
+            <span>Box</span>
+          </button>
+          <button class="tool-btn" data-tool="highlight" type="button" title="Highlighter (H)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m9 11-6 6v3h9l3-3"/>
+              <path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/>
+            </svg>
+            <span>Highlight</span>
+          </button>
+          <button class="tool-btn" data-tool="pen" type="button" title="Freehand Pen (P)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 20h9"/>
+              <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+            </svg>
+            <span>Pen</span>
+          </button>
+          <button class="tool-btn" data-tool="text" type="button" title="Text Label (T)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="4 7 4 4 20 4 20 7"/>
+              <line x1="9" y1="20" x2="15" y2="20"/>
+              <line x1="12" y1="4" x2="12" y2="20"/>
+            </svg>
+            <span>Text</span>
+          </button>
+          <button class="tool-btn" data-tool="step" type="button" title="Numbered Step Callout (N)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9"/>
+              <path d="M11 9h1.5v7"/>
+              <path d="M10.5 16h4"/>
+            </svg>
+            <span>Steps</span>
+          </button>
+        </div>
+
+        <div class="tool-divider"></div>
+
+        <!-- Contextual style controls -->
+        <div class="tool-group style-group">
+          <div id="colorSwatches" class="swatches" aria-label="Annotation color">
+            <button type="button" class="swatch active" data-color="#ef4444" style="--c:#ef4444" title="Red"></button>
+            <button type="button" class="swatch" data-color="#f59e0b" style="--c:#f59e0b" title="Amber"></button>
+            <button type="button" class="swatch" data-color="#10b981" style="--c:#10b981" title="Emerald"></button>
+            <button type="button" class="swatch" data-color="#38bdf8" style="--c:#38bdf8" title="Sky"></button>
+            <button type="button" class="swatch" data-color="#6366f1" style="--c:#6366f1" title="Indigo"></button>
+            <button type="button" class="swatch" data-color="#ffffff" style="--c:#ffffff" title="White"></button>
+            <button type="button" class="swatch" data-color="#0f172a" style="--c:#0f172a" title="Dark"></button>
+          </div>
+
+          <div id="sizeSelector" class="mini-seg" aria-label="Stroke size">
+            <button type="button" class="mini-btn" data-size="sm">S</button>
+            <button type="button" class="mini-btn active" data-size="md">M</button>
+            <button type="button" class="mini-btn" data-size="lg">L</button>
+          </div>
+
+          <div id="redactSelector" class="mini-seg hidden" aria-label="Redaction style">
+            <button type="button" class="mini-btn active" data-redact="pixelate">Pixelate</button>
+            <button type="button" class="mini-btn" data-redact="blackout">Blackout</button>
+          </div>
+        </div>
+
+        <div class="tool-divider"></div>
+
+        <!-- Live Auto-Scrub PII Status Pill & 1-Click Controls -->
+        <div id="piiToolbarGroup" class="tool-group pii-toolbar-group">
+          <button id="btnPiiStatusPill" class="pii-status-pill clean" type="button" title="Review, add, or remove offline Auto-PII redaction boxes">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            </svg>
+            <span id="piiStatusText">0 PII detected offline</span>
+          </button>
+          <button id="btnToggleAutoPii" class="btn-pii-toggle hidden" type="button" title="1-click toggle all pre-detected Auto-PII redaction boxes">
+            Toggle Auto-Scrub
+          </button>
+        </div>
+
+        <div class="tool-spacer"></div>
+
+        <!-- Presentation Frame Toggle -->
+        <div class="tool-group frame-group">
+          <label class="frame-toggle" title="Wrap export in a clean browser window frame and gradient backdrop">
+            <input id="chkFrame" type="checkbox" />
+            <span>Frame</span>
+          </label>
+          <select id="selFramePreset" class="mini-select hidden" aria-label="Frame theme">
+            <option value="slate">Slate</option>
+            <option value="ocean">Ocean</option>
+            <option value="light">Light</option>
+          </select>
+        </div>
+
+        <div class="tool-divider"></div>
+
+        <div class="tool-group">
+          <button id="btnUndo" class="icon-btn" type="button" title="Undo (Ctrl+Z)" disabled>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 7v6h6"/>
+              <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/>
+            </svg>
+          </button>
+          <button id="btnRedo" class="icon-btn" type="button" title="Redo (Ctrl+Shift+Z)" disabled>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 7v6h-6"/>
+              <path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7"/>
+            </svg>
+          </button>
+          <button id="btnDeleteSel" class="icon-btn" type="button" title="Delete selected annotation (Del)" disabled>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6"/>
+              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+            </svg>
+          </button>
+          <button id="btnResetCrop" class="btn-chip hidden" type="button" title="Restore original uncropped screenshot">
+            Reset Crop
+          </button>
+        </div>
+      </nav>
+
+      <!-- Floating Auto-PII Review Panel (Add/Remove PII Boxes) -->
+      <div id="piiReviewPanel" class="pii-panel hidden" role="dialog" aria-label="Detected PII Redaction Boxes">
+        <div class="pii-panel-header">
+          <div>
+            <strong id="piiPanelTitle">Auto-Scrubbed PII Boxes</strong>
+            <small id="piiPanelSub">Review, toggle, or jump to detected items</small>
+          </div>
+          <button id="btnClosePiiPanel" class="icon-btn btn-xs" type="button" aria-label="Close PII review">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <div class="pii-panel-controls">
+          <div class="mini-seg">
+            <button id="btnAllPixelate" type="button" class="mini-btn active">Pixelate All</button>
+            <button id="btnAllBlackout" type="button" class="mini-btn">Blackout All</button>
+          </div>
+          <button id="btnAddManualRedact" type="button" class="btn-secondary btn-sm">+ Add Box (B)</button>
+        </div>
+        <div id="piiBoxList" class="pii-box-list"></div>
+      </div>
+
+      <!-- Floating Crop Action Bar -->
+      <div id="cropBar" class="crop-bar hidden">
+        <span>Drag crop handles to adjust selection</span>
+        <div class="crop-bar-actions">
+          <button id="btnCancelCrop" class="btn-secondary btn-sm" type="button">Cancel</button>
+          <button id="btnApplyCrop" class="btn-primary btn-sm" type="button">Apply Crop</button>
+        </div>
+      </div>
+
+      <!-- Canvas Workspace -->
+      <main id="workspace" class="workspace">
+        <div id="emptyState" class="empty-state hidden">
+          <img src="../icons/icon128.png" alt="" width="64" height="64" />
+          <h2>No capture selected</h2>
+          <p>Click the DOMScrub icon on any tab (or press <kbd>Alt+Shift+P</kbd>), drop or paste (<kbd>Ctrl+V</kbd>) any screenshot, or sanitize local <code>.har</code> and image files offline.</p>
+          <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center;">
+            <button id="btnEmptyScrubber" class="btn-accent" type="button">Scrub HAR / EXIF File</button>
+            <button id="btnEmptyImport" class="btn-secondary" type="button">Open Local Image</button>
+            <button id="btnEmptyHistory" class="btn-primary" type="button">Open Local History</button>
+          </div>
+        </div>
+
+        <div id="screenCaptureState" class="empty-state hidden">
+          <img src="../icons/icon128.png" alt="" width="64" height="64" />
+          <h2>Snap a Protected Tab or Window</h2>
+          <p>Browsers restrict content script scrolling on internal and store pages (<code>chrome://</code>, <code>about:</code>, extension pages). Pick the tab, window, or screen below to grab a crisp local screenshot directly into DOMScrub Studio.</p>
+          <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center;">
+            <button id="btnPickDisplayMedia" class="btn-accent" type="button">Choose Tab / Window to Snap</button>
+            <button id="btnScreenToHistory" class="btn-secondary" type="button">Open History</button>
+          </div>
+        </div>
+
+        <div id="stageWrap" class="stage-wrap">
+          <div id="framePreviewShell" class="frame-shell">
+            <div id="framePreviewBar" class="frame-shell-bar hidden">
+              <div class="dots">
+                <span class="dot red"></span>
+                <span class="dot yellow"></span>
+                <span class="dot green"></span>
+              </div>
+              <div id="framePreviewUrl" class="frame-url-pill">localhost</div>
+            </div>
+            <canvas id="editorCanvas"></canvas>
+          </div>
+          <textarea
+            id="textOverlay"
+            class="text-overlay hidden"
+            rows="1"
+            placeholder="Type note..."
+            aria-label="Annotation text"
+            spellcheck="false"
+          ></textarea>
+        </div>
+      </main>
+
+      <!-- Bottom Floating Zoom Pill -->
+      <div id="zoomPill" class="zoom-pill">
+        <button id="btnZoomOut" class="zoom-btn" type="button" title="Zoom out (-)">-</button>
+        <span id="zoomLabel" class="zoom-label">100%</span>
+        <button id="btnZoomIn" class="zoom-btn" type="button" title="Zoom in (+)">+</button>
+        <span class="zoom-sep"></span>
+        <button id="btnFitWidth" class="zoom-btn text" type="button" title="Fit width (0)">Fit Width</button>
+        <button id="btnActualSize" class="zoom-btn text" type="button" title="100% actual size (1)">100%</button>
+      </div>
+
+      <!-- Offline HAR & EXIF GPS File Sanitizer Modal -->
+      <div id="scrubberModalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="scrubberModalTitle">
+        <div class="modal modal-wide">
+          <header class="modal-header">
+            <div>
+              <h2 id="scrubberModalTitle">Offline HAR &amp; Image EXIF GPS Sanitizer</h2>
+              <p>Sanitize network captures and strip GPS/camera metadata 100% locally. Zero bytes ever leave your device.</p>
+            </div>
+            <button id="btnCloseScrubber" class="icon-btn" type="button" aria-label="Close">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
+          </header>
+
+          <div class="modal-body">
+            <div id="scrubberDropZone" class="drop-zone" tabindex="0" role="button" aria-label="Select or drop a HAR, JPEG, or PNG file">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                <path d="m9 12 2 2 4-4"/>
+              </svg>
+              <strong>Drop a .har, .jpg/.jpeg, or .png file here</strong>
+              <small>Or click to browse local files (Cookies, Auth headers, JWTs, API keys &amp; EXIF GPS 0x8825 stripped offline)</small>
+            </div>
+            <input id="scrubberFileInput" type="file" accept=".har,application/json,image/jpeg,image/png" class="hidden" />
+
+            <label class="check-row">
+              <input id="chkHarScrubPii" type="checkbox" checked />
+              <span>
+                <strong>Deep-scrub PII inside HAR request &amp; response bodies</strong>
+                <small>In addition to Cookies, Authorization headers, JWTs, and API keys, also redact IBANs, cards, emails, and National IDs</small>
+              </span>
+            </label>
+
+            <div id="scrubberResultCard" class="scrubber-result hidden">
+              <div class="scrubber-result-head">
+                <strong id="scrubberResultTitle">Sanitized offline</strong>
+                <span id="scrubberResultBadge" class="privacy-mini">Ready</span>
+              </div>
+              <p id="scrubberResultSummary" class="scrubber-summary-text"></p>
+              <div class="scrubber-actions">
+                <button id="btnDownloadScrubbed" class="btn-accent" type="button">Download Sanitized File</button>
+                <button id="btnOpenScrubbedInStudio" class="btn-secondary hidden" type="button">Open in Redaction Studio</button>
+              </div>
+            </div>
+          </div>
+
+          <footer class="modal-footer">
+            <button id="btnCancelScrubber" class="btn-secondary" type="button">Close</button>
+          </footer>
+        </div>
+      </div>
+
+      <!-- PDF Export Modal -->
+      <div id="pdfModalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pdfModalTitle">
+        <div class="modal">
+          <header class="modal-header">
+            <div>
+              <h2 id="pdfModalTitle">Export Smart Offline PDF</h2>
+              <p>Generated 100% offline in your browser with redacted pixels and text-safe page breaks.</p>
+            </div>
+            <button id="btnClosePdf" class="icon-btn" type="button" aria-label="Close">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
+          </header>
+
+          <div class="modal-body">
+            <div class="field">
+              <label class="field-label">Page Layout</label>
+              <div class="layout-cards" id="pdfLayoutGroup">
+                <button type="button" class="layout-card active" data-layout="continuous">
+                  <strong>Continuous</strong>
+                  <small>1 tall page, zero splits</small>
+                </button>
+                <button type="button" class="layout-card" data-layout="a4">
+                  <strong>A4</strong>
+                  <small>ISO print standard</small>
+                </button>
+                <button type="button" class="layout-card" data-layout="letter">
+                  <strong>US Letter</strong>
+                  <small>8.5 x 11 in</small>
+                </button>
+                <button type="button" class="layout-card" data-layout="legal">
+                  <strong>US Legal</strong>
+                  <small>8.5 x 14 in</small>
+                </button>
+              </div>
+            </div>
+
+            <div id="pdfPaginatedFields" class="paginated-fields hidden">
+              <div class="field-row">
+                <div class="field">
+                  <label class="field-label" for="pdfOrientation">Orientation</label>
+                  <select id="pdfOrientation" class="select-input">
+                    <option value="portrait">Portrait</option>
+                    <option value="landscape">Landscape</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label class="field-label" for="pdfMargin">Margins</label>
+                  <select id="pdfMargin" class="select-input">
+                    <option value="0">None (Edge-to-edge)</option>
+                    <option value="24" selected>Small (24 pt)</option>
+                    <option value="40">Medium (40 pt)</option>
+                  </select>
+                </div>
+              </div>
+
+              <label class="check-row">
+                <input id="pdfSmartBreaks" type="checkbox" checked />
+                <span>
+                  <strong>Smart page breaks</strong>
+                  <small>Scans nearby whitespace to avoid slicing lines of text</small>
+                </span>
+              </label>
+            </div>
+
+            <label class="check-row">
+              <input id="pdfHeaderFooter" type="checkbox" checked />
+              <span>
+                <strong>Include title, URL &amp; timestamp</strong>
+                <small>Adds subtle header/footer metadata and page numbers</small>
+              </span>
+            </label>
+
+            <div class="pdf-summary">
+              <span id="pdfEstimateText">Estimated output: 1 continuous page</span>
+              <span class="privacy-mini">Offline PDF 1.4 Engine</span>
+            </div>
+          </div>
+
+          <footer class="modal-footer">
+            <button id="btnCancelPdf" class="btn-secondary" type="button">Cancel</button>
+            <button id="btnConfirmPdf" class="btn-accent" type="button">Download PDF</button>
+          </footer>
+        </div>
+      </div>
+
+      <!-- Local History Slide-Over Drawer -->
+      <aside id="historyDrawer" class="drawer hidden" aria-label="Local capture history">
+        <div class="drawer-header">
+          <div>
+            <h2>Local Capture History</h2>
+            <p id="historyStats">0 captures | 0 B stored locally</p>
+          </div>
+          <button id="btnCloseHistory" class="icon-btn" type="button" aria-label="Close history">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+
+        <div class="drawer-search">
+          <input
+            id="historySearch"
+            type="search"
+            placeholder="Filter by title or URL (e.g. localhost)..."
+            aria-label="Filter local capture history"
+            autocomplete="off"
+          />
+          <button id="btnClearHistory" class="btn-danger-ghost" type="button" title="Delete all saved local captures">
+            Clear All
+          </button>
+        </div>
+
+        <div id="historyList" class="history-list"></div>
+      </aside>
+      <div id="drawerBackdrop" class="drawer-backdrop hidden"></div>
+
+      <!-- Toast Notification -->
+      <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+    </div>
+
+    <script type="module" src="viewer.js"></script>
+  </body>
+</html>

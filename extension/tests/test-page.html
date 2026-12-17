@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DOMScrub Offline Verification Page</title>
+    <style>
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body {
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #f8fafc;
+        color: #0f172a;
+        line-height: 1.6;
+      }
+      .sticky-nav {
+        position: sticky;
+        top: 0;
+        z-index: 50;
+        background: rgba(15, 23, 42, 0.94);
+        color: #f8fafc;
+        padding: 14px 32px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .sticky-nav strong { font-size: 16px; }
+      .sticky-nav nav { display: flex; gap: 18px; font-size: 13.5px; color: #cbd5e1; }
+      .hero {
+        background: linear-gradient(135deg, #064e3b, #0f172a);
+        color: #ffffff;
+        padding: 64px 32px;
+        text-align: center;
+      }
+      .hero h1 { font-size: 36px; margin-bottom: 12px; }
+      .hero p { max-width: 640px; margin: 0 auto; color: #cbd5e1; font-size: 16px; }
+      .container {
+        max-width: 960px;
+        margin: 0 auto;
+        padding: 40px 24px 120px;
+        display: flex;
+        flex-direction: column;
+        gap: 28px;
+      }
+      .card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        padding: 26px;
+        box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
+      }
+      .card h2 { font-size: 21px; margin-bottom: 10px; }
+      .card p { color: #475569; margin-bottom: 14px; }
+      .secret-box {
+        background: #0f172a;
+        color: #e2e8f0;
+        padding: 16px 18px;
+        border-radius: 10px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 13px;
+        line-height: 1.75;
+      }
+      .secret-box span { color: #34d399; }
+      .form-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+        margin-top: 12px;
+      }
+      .form-grid input {
+        padding: 10px 12px;
+        border-radius: 8px;
+        border: 1px solid #cbd5e1;
+        font-size: 13.5px;
+      }
+      .tall-block {
+        min-height: 440px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      .band {
+        padding: 14px 18px;
+        border-radius: 10px;
+        background: #ecfdf5;
+        border-left: 4px solid #10b981;
+        margin-top: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="sticky-nav">
+      <strong>DOMScrub Test App (Sticky Header)</strong>
+      <nav>
+        <span>Overview</span>
+        <span>Auto-PII</span>
+        <span>HAR &amp; EXIF</span>
+        <span>Smart PDF</span>
+      </nav>
+    </header>
+
+    <section class="hero">
+      <h1>DOMScrub Pre-Capture Auto-PII Verification</h1>
+      <p>Capture this page with Auto-Scrub PII enabled to verify instant pre-raster redaction boxes across Light DOM, Shadow DOM, and sensitive form inputs.</p>
+    </section>
+
+    <main class="container">
+      <section class="card">
+        <h2>1. Mathematical Checksum PII &amp; Secret Demo Fixtures</h2>
+        <p>Every synthetic test value below is assembled locally on load and opens pre-redacted in DOMScrub Studio:</p>
+        <div id="fixtureBox" class="secret-box">
+          ADMIN_EMAIL=<span>dev.fixture@localhost.test</span>
+        </div>
+        <div class="form-grid">
+          <input type="password" value="SyntheticLocalDemoInput" aria-label="Test password" />
+          <input id="demoIbanInput" type="text" value="" placeholder="Synthetic IBAN populated on load" aria-label="Typed IBAN input" />
+        </div>
+      </section>
+      <script>
+        (() => {
+          const hetu = ['131052', '-308T'].join('');
+          const iban = ['FI21', '1234', '5600', '0007', '85'].join(' ');
+          const demoKey = ['sk', 'test', '51DomScrubSyntheticFixtureKey992847'].join('_');
+          const box = document.getElementById('fixtureBox');
+          if (box) {
+            box.innerHTML =
+              'FINNISH_HETU=<span>' + hetu + '</span><br />' +
+              'BANK_IBAN=<span>' + iban + '</span><br />' +
+              'ADMIN_EMAIL=<span>dev.fixture@localhost.test</span><br />' +
+              'DEMO_API_KEY=<span>' + demoKey + '</span>';
+          }
+          const inp = document.getElementById('demoIbanInput');
+          if (inp) inp.value = ['DE89', '3704', '0044', '0532', '0130', '00'].join(' ');
+        })();
+      </script>
+
+      <section class="card tall-block">
+        <div>
+          <h2>2. Tall Content &amp; Smart PDF Whitespace Break Check</h2>
+          <p>Verify sticky header deduplication across scroll boundaries and clean A4/Letter PDF page breaks.</p>
+          <div class="band">Band A: Crisp typography and alignment check across viewport fold 1.</div>
+          <div class="band">Band B: Pixel-row variance gap detection prevents horizontal text slicing.</div>
+        </div>
+        <p><small>End of Verification Page</small></p>
+      </section>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DOMScrub Options</title>
+    <link rel="icon" type="image/png" href="../icons/icon32.png" />
+    <link rel="stylesheet" href="options.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <img src="../icons/icon32.png" alt="" width="26" height="26" />
+          <div>
+            <h1>DOMScrub Options</h1>
+            <p>Changes save automatically in local browser storage (zero cloud sync)</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <span id="saveStatus" class="save-pill">Saved locally</span>
+          <button id="btnOpenScrubber" class="btn-secondary" type="button">HAR / EXIF Scrubber</button>
+          <button id="btnOpenStudio" class="btn-secondary" type="button">Open Studio</button>
+          <button id="btnTheme" class="icon-btn" type="button" title="Switch to dark theme" aria-label="Switch to dark theme">
+            <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+            </svg>
+            <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="4"/>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="layout">
+      <nav class="sidenav" aria-label="Options sections">
+        <a href="#pii" class="nav-link active">Auto-PII Redaction</a>
+        <a href="#capture" class="nav-link">Capture &amp; Format</a>
+        <a href="#pdf" class="nav-link">Smart PDF Export</a>
+        <a href="#downloads" class="nav-link">Downloads &amp; Clipboard</a>
+        <a href="#privacy" class="nav-link">Privacy &amp; About</a>
+        <div class="version-note">
+          <div>DOMScrub v1.0.0 (MIT)</div>
+          <div>CSP locked: connect-src 'none'</div>
+        </div>
+      </nav>
+
+      <div class="content">
+        <!-- Auto-PII Redaction -->
+        <section id="pii" class="section">
+          <h2>Pre-Capture Auto-PII &amp; Secret Redaction</h2>
+          <p class="section-desc">Scans live Light and open Shadow DOM nodes in under 5ms before rasterizing so sensitive items open pre-masked in Studio.</p>
+
+          <div class="card">
+            <label class="row click-row">
+              <div class="row-info">
+                <strong>Enable Auto-Scrub PII &amp; Secrets by default</strong>
+                <p>Automatically places reviewable redaction boxes over detected secrets and IDs on every screenshot capture.</p>
+              </div>
+              <input id="optAutoScrub" type="checkbox" class="switch" />
+            </label>
+
+            <div class="divider"></div>
+
+            <div class="row">
+              <div class="row-info">
+                <strong>Default Auto-Scrub style</strong>
+                <p>Both styles bake irreversibly into exported PNG, JPEG, WebP, and PDF pixels.</p>
+              </div>
+              <div class="segmented" id="redactStyleSeg" role="radiogroup" aria-label="Default redaction style">
+                <button type="button" class="seg-btn" data-style="pixelate">Pixelate</button>
+                <button type="button" class="seg-btn" data-style="blackout">Blackout</button>
+              </div>
+            </div>
+
+            <div class="divider"></div>
+
+            <label class="row click-row">
+              <div class="row-info">
+                <strong>API keys, Bearer tokens &amp; JWTs</strong>
+                <p>Detects OpenAI, Anthropic, Stripe, AWS, GitHub PAT, Google Cloud, Slack tokens, and signed JWTs.</p>
+              </div>
+              <input id="catSecrets" type="checkbox" class="switch" />
+            </label>
+
+            <div class="divider"></div>
+
+            <label class="row click-row">
+              <div class="row-info">
+                <strong>IBANs &amp; Payment Cards</strong>
+                <p>Validates ISO 13616 MOD-97 bank IBANs and Luhn MOD-10 credit/debit card numbers mathematically.</p>
+              </div>
+              <input id="catFinancial" type="checkbox" class="switch" />
+            </label>
+
+            <div class="divider"></div>
+
+            <label class="row click-row">
+              <div class="row-info">
+                <strong>National &amp; Tax IDs</strong>
+                <p>Checksum-verified Finnish HETU, Indian Aadhaar (Verhoeff), Swedish Personnummer, German Steuer-ID, and US SSN.</p>
+              </div>
+              <input id="catNationalId" type="checkbox" class="switch" />
+            </label>
+
+            <div class="divider"></div>
+
+            <label class="row click-row">
+              <div class="row-info">
+                <strong>Email addresses</strong>
+                <p>Redacts personal and work email addresses while ignoring @2x/@3x image asset names.</p>
+              </div>
+              <input id="catEmails" type="checkbox" class="switch" />
+            </label>
+
+            <div class="divider"></div>
+
+            <label class="row click-row">
+              <div class="row-info">
+                <strong>Password &amp; sensitive form fields</strong>
+                <p>Redacts password inputs and sensitive form fields containing typed credentials or PII.</p>
+              </div>
+              <input id="catInputs" type="checkbox" class="switch" />
+            </label>
+          </div>
+        </section>
+
+        <!-- Capture & Format -->
+        <section id="capture" class="section">
+          <h2>Capture &amp; Image Format</h2>
+          <p class="section-desc">Defaults used when saving screenshots or running Auto-download.</p>
+
+          <div class="card">
+            <div class="row">
+              <div class="row-info">
+                <strong>Default image format</strong>
+                <p>PNG is lossless and sharpest for UI and code. JPEG and WebP create smaller files for sharing.</p>
+              </div>
+              <div class="segmented" id="formatSeg" role="radiogroup" aria-label="Default image format">
+                <button type="button" class="seg-btn" data-format="png">PNG</button>
+                <button type="button" class="seg-btn" data-format="jpeg">JPG</button>
+                <button type="button" class="seg-btn" data-format="webp">WebP</button>
+              </div>
+            </div>
+
+            <div class="divider"></div>
+
+            <label class="row click-row">
+              <div class="row-info">
+                <strong>Clean sticky headers</strong>
+                <p>Keep fixed and sticky navbars once at the top instead of repeating them down long screenshots.</p>
+              </div>
+              <input id="optHideFixed" type="checkbox" class="switch" />
+            </label>
+          </div>
+        </section>
+
+        <!-- PDF Export -->
+        <section id="pdf" class="section">
+          <h2>Smart PDF Export</h2>
+          <p class="section-desc">Pre-selected defaults whenever you export a capture as PDF (100% offline pure-JS PDF 1.4 engine).</p>
+
+          <div class="card">
+            <div class="row">
+              <div class="row-info">
+                <strong>Default page layout</strong>
+                <p>Choose one continuous tall page (zero splits) or standard paginated A4 / US Letter sheets.</p>
+              </div>
+              <select id="optPdfLayout" class="select-input" aria-label="Default PDF layout">
+                <option value="continuous">Continuous (Full image)</option>
+                <option value="a4">A4 Paginated</option>
+                <option value="letter">US Letter Paginated</option>
+                <option value="legal">US Legal Paginated</option>
+              </select>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="row">
+              <div class="row-info">
+                <strong>Orientation &amp; margins (paginated)</strong>
+                <p>Applies to A4, US Letter, and US Legal multi-page PDF exports.</p>
+              </div>
+              <div class="inline-controls">
+                <select id="optPdfOrientation" class="select-input" aria-label="PDF orientation">
+                  <option value="portrait">Portrait</option>
+                  <option value="landscape">Landscape</option>
+                </select>
+                <select id="optPdfMargin" class="select-input" aria-label="PDF margins">
+                  <option value="0">No margin</option>
+                  <option value="24">Small (24 pt)</option>
+                  <option value="40">Medium (40 pt)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="divider"></div>
+
+            <label class="row click-row">
+              <div class="row-info">
+                <strong>Smart whitespace page splitting</strong>
+                <p>Scans pixel-row variance near page boundaries so multi-page PDFs avoid slicing lines of text horizontally.</p>
+              </div>
+              <input id="optPdfSmartBreaks" type="checkbox" class="switch" />
+            </label>
+
+            <div class="divider"></div>
+
+            <label class="row click-row">
+              <div class="row-info">
+                <strong>Include URL and date/time</strong>
+                <p>Prints subtle title, page URL, capture timestamp, and page numbers in PDF headers and footers.</p>
+              </div>
+              <input id="optPdfHeaderFooter" type="checkbox" class="switch" />
+            </label>
+          </div>
+        </section>
+
+        <!-- Downloads & Clipboard -->
+        <section id="downloads" class="section">
+          <h2>Downloads &amp; Clipboard</h2>
+          <p class="section-desc">Control where files are saved and how captures behave right after snapping.</p>
+
+          <div class="card">
+            <div class="row">
+              <div class="row-info">
+                <strong>Download subfolder</strong>
+                <p>Optional folder inside your browser Downloads directory (for example, <code>DOMScrub</code> or <code>screenshots/redacted</code>). Leave blank for default Downloads root.</p>
+              </div>
+              <input
+                id="optDownloadDir"
+                type="text"
+                class="text-input"
+                placeholder="e.g. DOMScrub"
+                aria-label="Download subfolder"
+                spellcheck="false"
+              />
+            </div>
+
+            <div class="divider"></div>
+
+            <label class="row click-row">
+              <div class="row-info">
+                <strong>Show "Save as" dialog</strong>
+                <p>Prompt where to save each downloaded screenshot, scrubbed file, or PDF.</p>
+              </div>
+              <input id="optSaveAs" type="checkbox" class="switch" />
+            </label>
+
+            <div class="divider"></div>
+
+            <label class="row click-row">
+              <div class="row-info">
+                <strong>Auto-download captures (skip Studio tab)</strong>
+                <p>Immediately save each capture (with Auto-PII redactions baked in) without opening a viewer tab.</p>
+              </div>
+              <input id="optAutoDownload" type="checkbox" class="switch" />
+            </label>
+
+            <div class="divider"></div>
+
+            <label class="row click-row">
+              <div class="row-info">
+                <strong>Fit clipboard copies to 25 MP limit</strong>
+                <p>Smoothly scale ultra-tall Retina captures under 25,000,000 pixels so ChatGPT, Claude, GitHub Issues, Notion, and Google Docs paste them reliably.</p>
+              </div>
+              <input id="optFitClipboard" type="checkbox" class="switch" />
+            </label>
+          </div>
+        </section>
+
+        <!-- Privacy & Storage -->
+        <section id="privacy" class="section">
+          <h2>Privacy, Local Storage &amp; About</h2>
+          <p class="section-desc">DOMScrub enforces <code>connect-src 'none'</code> with zero Google-API lock-in, working identically across Chrome, Pure Chromium, Ungoogled-Chromium, Brave, Edge, Vivaldi, and Firefox.</p>
+
+          <div class="card">
+            <label class="row click-row">
+              <div class="row-info">
+                <strong>Default to Private capture mode</strong>
+                <p>Skip saving captures into local history. Temporary captures purge automatically when you close the Studio tab.</p>
+              </div>
+              <input id="optIncognito" type="checkbox" class="switch" />
+            </label>
+
+            <div class="divider"></div>
+
+            <div class="row">
+              <div class="row-info">
+                <strong>Local IndexedDB history</strong>
+                <p id="storageSummary">Calculating local storage usage...</p>
+              </div>
+              <button id="btnClearHistory" class="btn-danger" type="button">Clear Local History</button>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="row">
+              <div class="row-info">
+                <strong>Open-Source Maintainer &amp; License</strong>
+                <p>Created by Gurseet Singh (BSc in Industrial Engineering and Management, LUT University). 100% non-commercial MIT License.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <script type="module" src="options.js"></script>
+  </body>
+</html>
