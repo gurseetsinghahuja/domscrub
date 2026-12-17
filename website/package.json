@@ -1,10 +1,10 @@
 {
   "name": "domscrub-website",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "type": "module",
-  "description": "Official static companion website and 100% offline in-browser privacy tools for DOMScrub (https://domscrub.tech)",
-  "author": "Gurseet Singh <gurseet@domscrub.tech> (https://domscrub.tech)",
+  "description": "Official static companion website and 100% offline in-browser privacy tools for DOMScrub (https://domscrub.com)",
+  "author": "Gurseet Singh <gurseet@domscrub.com> (https://domscrub.com)",
   "license": "MIT",
   "scripts": {
     "dev": "astro dev",

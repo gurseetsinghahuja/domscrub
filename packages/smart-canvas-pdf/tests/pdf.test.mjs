@@ -161,7 +161,7 @@ test('1. buildPdfFromJpegs writes valid %PDF-1.4 header, /DCTDecode streams, exa
     marginPt: 24,
     headerFooter: true,
     title: 'Production Audit Report',
-    url: 'https://domscrub.tech/docs/',
+    url: 'https://domscrub.com/docs/',
     createdAt: Date.UTC(2026, 11, 16, 12, 30, 0)
   });
 
@@ -432,7 +432,7 @@ test('8. WinAnsi escaping handles parentheses, backslashes, Nordic Latin-1, Euro
       {
         jpegBytes: jpeg,
         headerText: 'Helsinki (Töölö) \\ Receipt €120™',
-        footerLeft: 'https://domscrub.tech/?q=(a\\b)',
+        footerLeft: 'https://domscrub.com/?q=(a\\b)',
         footerRight: 'Åland • Page 1 🚀'
       }
     ],
@@ -579,7 +579,7 @@ test('11. canvasToSmartPdf paginates a mock canvas via strip-cached getImageData
     smartBreaks: true,
     headerFooter: true,
     title: 'Mock Canvas Smart Break Test',
-    url: 'https://domscrub.tech/playground/',
+    url: 'https://domscrub.com/playground/',
     createCanvas: createMockScratchCanvas
   });
 
@@ -960,8 +960,8 @@ test('20. Forensic PDF metadata & header/footer scrubbing strips 100% of PII, se
 
 test('21. sanitizePdfMetadataText and sanitizePdfUrl preserve clean URLs, reject checksum near-misses, and resist 200 KB ReDoS', () => {
   // Clean URLs and non-PII business identifiers remain 100% untouched
-  assert.equal(sanitizePdfUrl('https://domscrub.tech/docs/'), 'https://domscrub.tech/docs/');
-  assert.equal(sanitizePdfUrl('https://domscrub.tech/?q=(a\\b)'), 'https://domscrub.tech/?q=(a\\b)');
+  assert.equal(sanitizePdfUrl('https://domscrub.com/docs/'), 'https://domscrub.com/docs/');
+  assert.equal(sanitizePdfUrl('https://domscrub.com/?q=(a\\b)'), 'https://domscrub.com/?q=(a\\b)');
   assert.equal(
     sanitizePdfMetadataText('Order INV-2026-884120 | Asset hero@2x.png | Bad IBAN FI48 5000 9420 0287 30 | Bad HETU 131052-308K'),
     'Order INV-2026-884120 | Asset hero@2x.png | Bad IBAN FI48 5000 9420 0287 30 | Bad HETU 131052-308K'

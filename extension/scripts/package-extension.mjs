@@ -43,7 +43,7 @@ export function buildFirefoxManifest(baseManifest) {
   };
   out.browser_specific_settings = {
     gecko: {
-      id: 'domscrub@domscrub.tech',
+      id: 'domscrub@domscrub.com',
       strict_min_version: '115.0'
     }
   };
@@ -190,7 +190,7 @@ export function packageExtension(opts = {}) {
   const baseManifest = JSON.parse(
     fs.readFileSync(path.join(EXTENSION_ROOT, 'manifest.json'), 'utf8')
   );
-  const version = baseManifest.version || '1.0.0';
+  const version = baseManifest.version || '1.0.1';
   const runtimeFiles = collectRuntimeFiles(EXTENSION_ROOT);
 
   const chromiumManifest = buildChromiumManifest(baseManifest);

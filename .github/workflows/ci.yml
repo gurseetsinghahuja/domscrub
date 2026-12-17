@@ -55,7 +55,7 @@ jobs:
           INPUT_IGNORE_PATHS: "packages/domscrub/tests,extension/tests,website/src"
         run: node action/index.mjs
 
-      - name: Install, build, and audit domscrub.tech static website
+      - name: Install, build, and audit domscrub.com static website
         run: |
           npm --prefix website install --no-audit --no-fund
           npm --prefix website run build

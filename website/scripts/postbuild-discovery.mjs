@@ -21,7 +21,7 @@ const lastmod = new Date().toISOString().split('T')[0];
 const urlEntries = routes
   .map(
     (r) => `  <url>
-    <loc>https://domscrub.tech${r.path}</loc>
+    <loc>https://domscrub.com${r.path}</loc>
     <lastmod>${lastmod}</lastmod>
     <changefreq>${r.changefreq}</changefreq>
     <priority>${r.priority}</priority>

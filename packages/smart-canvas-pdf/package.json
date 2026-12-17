@@ -1,6 +1,6 @@
 {
   "name": "smart-canvas-pdf",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Zero-dependency binary PDF 1.4 generator with pixel-row variance whitespace pagination so multi-page canvas and screenshot exports never slice lines of text.",
   "type": "module",
   "main": "./src/index.mjs",
@@ -37,9 +37,9 @@
     "offline",
     "domscrub"
   ],
-  "author": "Gurseet Singh <gurseet@domscrub.tech> (https://domscrub.tech)",
+  "author": "Gurseet Singh <gurseet@domscrub.com> (https://domscrub.com)",
   "license": "MIT",
-  "homepage": "https://domscrub.tech/docs/",
+  "homepage": "https://domscrub.com/docs/",
   "bugs": {
     "url": "https://github.com/gurseetsinghahuja/domscrub/issues"
   },

@@ -36,11 +36,11 @@ jobs:
       - name: Attach reproducible Chromium & Firefox ZIPs to GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_TAG: ${{ github.event.release.tag_name || 'v1.0.0' }}
+          RELEASE_TAG: ${{ github.event.release.tag_name || 'v1.0.1' }}
         run: |
           gh release upload "$RELEASE_TAG" \
-            extension/dist/domscrub-chromium-v1.0.0.zip \
-            extension/dist/domscrub-firefox-v1.0.0.zip \
+            extension/dist/domscrub-chromium-*.zip \
+            extension/dist/domscrub-firefox-*.zip \
             --clobber
 
       - name: Publish smart-canvas-pdf with SLSA OIDC Provenance

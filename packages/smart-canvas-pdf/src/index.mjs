@@ -693,7 +693,7 @@ function sanitizeSingleUrlToken(urlToken, depth = 0) {
  * Sanitize a URL (or footer text containing URLs) for safe embedding in PDF headers/footers:
  * strips `username:password@` userinfo, redacts sensitive query and `#fragment` token parameters,
  * and scrubs percent-decoded PII and live API keys in path segments, query values, and fragments
- * while leaving clean URLs such as `https://domscrub.tech/docs/` completely unchanged.
+ * while leaving clean URLs such as `https://domscrub.com/docs/` completely unchanged.
  *
  * @param {string} rawUrl
  * @returns {string}

@@ -206,7 +206,7 @@ test('5. Cross-browser packager builds Chromium and Firefox browser_specific_set
   assert.equal(chr.browser_specific_settings, undefined);
   assert.equal(chr.background.service_worker, 'background/service-worker.js');
 
-  assert.equal(ff.browser_specific_settings?.gecko?.id, 'domscrub@domscrub.tech');
+  assert.equal(ff.browser_specific_settings?.gecko?.id, 'domscrub@domscrub.com');
   assert.equal(ff.browser_specific_settings?.gecko?.strict_min_version, '115.0');
   assert.deepEqual(ff.background, {
     scripts: ['background/service-worker.js'],
@@ -300,13 +300,13 @@ test('11. API Key, Cloud Token, Signed JWT, and Email validators distinguish rea
   assert.equal(validateApiKey(VEC_JWT), true);
   assert.equal(validateJwt('eyJnotjson.eyJnotjson.signature123'), false);
 
-  assert.equal(validateEmail('gurseet@domscrub.tech'), true);
+  assert.equal(validateEmail('gurseet@domscrub.com'), true);
   assert.equal(validateEmail('banner-hero@2x.png'), false, 'Must ignore @2x Retina image assets');
   assert.equal(validateEmail('avatar@3x.webp'), false);
 });
 
 test('12. scanTextForPii executes in <5ms, resolves overlaps, and respects category toggles', () => {
-  const sample = `Account ${VEC_FI_IBAN}, HETU ${VEC_FI_HETU}, Key ${VEC_STRIPE}, Mail ops@domscrub.tech, Card ${VEC_VISA}`;
+  const sample = `Account ${VEC_FI_IBAN}, HETU ${VEC_FI_HETU}, Key ${VEC_STRIPE}, Mail ops@domscrub.com, Card ${VEC_VISA}`;
   const t0 = performance.now();
   const matches = scanTextForPii(sample);
   const elapsed = performance.now() - t0;
@@ -1309,7 +1309,7 @@ test('33. PDF /Info /Title + /Contents, frame URL pill, and buildFilename scrub 
   for (const secret of [basicPass, 'admin:', VEC_FI_HETU, VEC_FI_IBAN, 'FI21', leakyEmail, VEC_STRIPE, VEC_JWT, 'eyJ']) {
     assert.equal(rawPdfAscii.includes(secret), false, `Secret "${secret}" leaked in raw PDF binary`);
   }
-  assert.equal(sanitizeMetadataUrl('https://domscrub.tech/docs/'), 'https://domscrub.tech/docs/');
+  assert.equal(sanitizeMetadataUrl('https://domscrub.com/docs/'), 'https://domscrub.com/docs/');
   assert.ok(sanitizeMetadataText(leakyTitle).includes('[REDACTED]'));
 });
 
@@ -1524,7 +1524,7 @@ test('36. UI polish & Founder-QA checks: mobile options wrap, popup 368px rhythm
     nodeType: 1,
     tagName: 'TEXTAREA',
     type: 'textarea',
-    value: `HETU ${VEC_FI_HETU}, IBAN ${VEC_FI_IBAN}, and email ops@domscrub.tech`
+    value: `HETU ${VEC_FI_HETU}, IBAN ${VEC_FI_IBAN}, and email ops@domscrub.com`
   };
   const singleInput = {
     nodeType: 1,

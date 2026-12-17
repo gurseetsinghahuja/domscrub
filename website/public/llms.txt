@@ -1,4 +1,4 @@
-# DOMScrub (https://domscrub.tech/)
+# DOMScrub (https://domscrub.com/)
 
 > MIT open-source offline pre-raster DOM PII redactor, smart-pagination PDF 1.4 generator, offline HAR session sanitizer, lossless binary EXIF GPS stripper, cross-browser Manifest V3 extension (CSP connect-src 'none'), and GitHub Action CI leak guard.
 
@@ -15,11 +15,11 @@ License: MIT
 
 ## Canonical Routes & Interactive Offline Browser Tools
 
-- [Overview & Live Auto-Redaction Studio](https://domscrub.tech/): Overview of all four MIT open-source surfaces plus an interactive browser canvas demo scrubbing payroll IDs, IBANs, and cloud keys in under 5 ms.
-- [Offline HAR File Sanitizer](https://domscrub.tech/har-scrubber/): Client-side `.har` scrubber removing `Cookie`, `Set-Cookie`, `Authorization`, Bearer JWTs, query tokens, and JSON payload PII in local browser RAM.
-- [Offline Binary EXIF & GPS Stripper](https://domscrub.tech/exif-stripper/): Client-side `Uint8Array` binary parser removing JPEG `APP1` Exif `0x8825` GPS tags, XMP packets, and PNG `eXIf`/`tEXt` metadata chunks with zero pixel re-encoding.
-- [National-ID Checksum & Smart-PDF Sandbox](https://domscrub.tech/playground/): Interactive workbench verifying mathematical check-digit algorithms (rejecting near-miss false positives) and visualizing `smart-canvas-pdf` row-variance whitespace page breaks.
-- [Pure Chromium & Ungoogled-Chromium MV3 Guide](https://domscrub.tech/chromium/): Explains why commercial extensions fail in Pure Chromium (`chrome.identity` and `chrome.storage.sync` lock-in), `#extension-mime-request-handling`, and Google-free unpacked installation.
-- [Developer & Contributor Documentation](https://domscrub.tech/docs/): Copy-paste quickstarts for `npm i domscrub`, `npm i smart-canvas-pdf`, Playwright `safeScreenshot(page)`, GitHub Action YAML, and the 20-line Country Validator PR template.
-- [About Gurseet Singh & Open-Source Mission](https://domscrub.tech/about/): Verified founder profile for Gurseet Singh (BSc in Industrial Engineering and Management at LUT University, Finland) and MIT governance details.
-- [Zero-Telemetry Privacy Policy](https://domscrub.tech/privacy/): Browser-enforced `connect-src 'none'` network isolation, narrow single-purpose MV3 permission table, and EU GDPR compliance.
+- [Overview & Live Auto-Redaction Studio](https://domscrub.com/): Overview of all four MIT open-source surfaces plus an interactive browser canvas demo scrubbing payroll IDs, IBANs, and cloud keys in under 5 ms.
+- [Offline HAR File Sanitizer](https://domscrub.com/har-scrubber/): Client-side `.har` scrubber removing `Cookie`, `Set-Cookie`, `Authorization`, Bearer JWTs, query tokens, and JSON payload PII in local browser RAM.
+- [Offline Binary EXIF & GPS Stripper](https://domscrub.com/exif-stripper/): Client-side `Uint8Array` binary parser removing JPEG `APP1` Exif `0x8825` GPS tags, XMP packets, and PNG `eXIf`/`tEXt` metadata chunks with zero pixel re-encoding.
+- [National-ID Checksum & Smart-PDF Sandbox](https://domscrub.com/playground/): Interactive workbench verifying mathematical check-digit algorithms (rejecting near-miss false positives) and visualizing `smart-canvas-pdf` row-variance whitespace page breaks.
+- [Pure Chromium & Ungoogled-Chromium MV3 Guide](https://domscrub.com/chromium/): Explains why commercial extensions fail in Pure Chromium (`chrome.identity` and `chrome.storage.sync` lock-in), `#extension-mime-request-handling`, and Google-free unpacked installation.
+- [Developer & Contributor Documentation](https://domscrub.com/docs/): Copy-paste quickstarts for `npm i domscrub`, `npm i smart-canvas-pdf`, Playwright `safeScreenshot(page)`, GitHub Action YAML, and the 20-line Country Validator PR template.
+- [About Gurseet Singh & Open-Source Mission](https://domscrub.com/about/): Verified founder profile for Gurseet Singh (BSc in Industrial Engineering and Management at LUT University, Finland) and MIT governance details.
+- [Zero-Telemetry Privacy Policy](https://domscrub.com/privacy/): Browser-enforced `connect-src 'none'` network isolation, narrow single-purpose MV3 permission table, and EU GDPR compliance.

@@ -100,4 +100,4 @@ registerValidator(Object.freeze({
 
 ## Author and License
 
-Built by **Gurseet Singh** (indie founder and BSc in Industrial Engineering and Management student at LUT University, Finland). Released under the [MIT License](./LICENSE). Visit [https://domscrub.tech](https://domscrub.tech) and [https://github.com/gurseetsinghahuja/domscrub](https://github.com/gurseetsinghahuja/domscrub) for documentation and contributor guides.
+Built by **Gurseet Singh** (indie founder and BSc in Industrial Engineering and Management student at LUT University, Finland). Released under the [MIT License](./LICENSE). Visit [https://domscrub.com](https://domscrub.com) and [https://github.com/gurseetsinghahuja/domscrub](https://github.com/gurseetsinghahuja/domscrub) for documentation and contributor guides.

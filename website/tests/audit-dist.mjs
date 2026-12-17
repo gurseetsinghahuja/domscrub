@@ -8,14 +8,14 @@ const distDir = path.join(websiteRoot, 'dist');
 const srcDir = path.join(websiteRoot, 'src');
 
 const EXPECTED_ROUTES = [
-  { relFile: 'index.html', canonical: 'https://domscrub.tech/' },
-  { relFile: 'har-scrubber/index.html', canonical: 'https://domscrub.tech/har-scrubber/' },
-  { relFile: 'exif-stripper/index.html', canonical: 'https://domscrub.tech/exif-stripper/' },
-  { relFile: 'playground/index.html', canonical: 'https://domscrub.tech/playground/' },
-  { relFile: 'chromium/index.html', canonical: 'https://domscrub.tech/chromium/' },
-  { relFile: 'docs/index.html', canonical: 'https://domscrub.tech/docs/' },
-  { relFile: 'about/index.html', canonical: 'https://domscrub.tech/about/' },
-  { relFile: 'privacy/index.html', canonical: 'https://domscrub.tech/privacy/' },
+  { relFile: 'index.html', canonical: 'https://domscrub.com/' },
+  { relFile: 'har-scrubber/index.html', canonical: 'https://domscrub.com/har-scrubber/' },
+  { relFile: 'exif-stripper/index.html', canonical: 'https://domscrub.com/exif-stripper/' },
+  { relFile: 'playground/index.html', canonical: 'https://domscrub.com/playground/' },
+  { relFile: 'chromium/index.html', canonical: 'https://domscrub.com/chromium/' },
+  { relFile: 'docs/index.html', canonical: 'https://domscrub.com/docs/' },
+  { relFile: 'about/index.html', canonical: 'https://domscrub.com/about/' },
+  { relFile: 'privacy/index.html', canonical: 'https://domscrub.com/privacy/' },
 ];
 
 const FORBIDDEN_EXTERNAL_PATTERNS = [
@@ -129,7 +129,7 @@ if (fs.existsSync(vercelJsonPath)) {
 }
 if (fs.existsSync(robotsPath)) {
   const robots = fs.readFileSync(robotsPath, 'utf8');
-  assert(robots.includes('Sitemap: https://domscrub.tech/sitemap.xml'), 'robots.txt must reference sitemap.xml');
+  assert(robots.includes('Sitemap: https://domscrub.com/sitemap.xml'), 'robots.txt must reference sitemap.xml');
   assert(!/localhost|127\.0\.0\.1/i.test(robots), 'robots.txt contains localhost leak');
 }
 
@@ -241,7 +241,7 @@ for (const htmlPath of htmlFiles) {
   assert(Boolean(canonMatch), `[${rel}] Missing <link rel="canonical">`);
   if (canonMatch) {
     const href = canonMatch[1];
-    assert(href.startsWith('https://domscrub.tech/'), `[${rel}] Canonical must start with https://domscrub.tech/`);
+    assert(href.startsWith('https://domscrub.com/'), `[${rel}] Canonical must start with https://domscrub.com/`);
     assert(href.endsWith('/'), `[${rel}] Canonical URL must end with trailing slash: ${href}`);
     if (expectedRoute) {
       assert(
@@ -262,12 +262,12 @@ for (const htmlPath of htmlFiles) {
     `[${rel}] og:url must match canonical URL`
   );
   assert(
-    Boolean(ogImageMatch && ogImageMatch[1] === 'https://domscrub.tech/og-image.png'),
-    `[${rel}] og:image must equal https://domscrub.tech/og-image.png`
+    Boolean(ogImageMatch && ogImageMatch[1] === 'https://domscrub.com/og-image.png'),
+    `[${rel}] og:image must equal https://domscrub.com/og-image.png`
   );
   assert(
-    Boolean(twImageMatch && twImageMatch[1] === 'https://domscrub.tech/og-image.png'),
-    `[${rel}] twitter:image must equal https://domscrub.tech/og-image.png`
+    Boolean(twImageMatch && twImageMatch[1] === 'https://domscrub.com/og-image.png'),
+    `[${rel}] twitter:image must equal https://domscrub.com/og-image.png`
   );
 
   // Single H1 check + Daylight-First Theme & Modern Web Motion checks

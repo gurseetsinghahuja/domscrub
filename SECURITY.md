@@ -10,7 +10,7 @@ DOMScrub is built to prevent accidental exposure of national identifiers, financ
 | Smart PDF Engine | `smart-canvas-pdf` (npm) | `1.x` | Active |
 | GitHub Action | `gurseetsinghahuja/domscrub@v1` | `v1` (`1.x`) | Active |
 | Browser Extension | DOMScrub MV3 (Chrome, Pure Chromium, Brave, Edge, Firefox) | `1.x` | Active |
-| Companion Web Tools | `https://domscrub.tech` | Latest production build | Active |
+| Companion Web Tools | `https://domscrub.com` | Latest production build | Active |
 
 ## Offline-First Threat Model & Privacy Architecture
 
@@ -29,11 +29,11 @@ DOMScrub is built to prevent accidental exposure of national identifiers, financ
 
 Please **do not open a public GitHub Issue** for undisclosed security vulnerabilities or checksum bypasses.
 
-Send a private disclosure report to: **`security@domscrub.tech`** (or via GitHub Private Vulnerability Reporting on `https://github.com/gurseetsinghahuja/domscrub/security/advisories/new`).
+Send a private disclosure report to: **`security@domscrub.com`** (or via GitHub Private Vulnerability Reporting on `https://github.com/gurseetsinghahuja/domscrub/security/advisories/new`).
 
 Include the following details when possible:
 
-* Surface and version affected (`domscrub`, `smart-canvas-pdf`, `action.yml`, Browser Extension, or `domscrub.tech`).
+* Surface and version affected (`domscrub`, `smart-canvas-pdf`, `action.yml`, Browser Extension, or `domscrub.com`).
 * Minimal synthetic reproduction input (never include real citizen IDs, live banking credentials, or active production API keys).
 * Expected behavior versus observed behavior and security impact.
 

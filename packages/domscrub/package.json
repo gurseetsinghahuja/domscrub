@@ -1,6 +1,6 @@
 {
   "name": "domscrub",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Zero-OCR offline DOM coordinate PII redactor, mathematical national-ID and secret checksum validators, HAR sanitizer, lossless binary EXIF GPS stripper, and Playwright safeScreenshot helper.",
   "type": "module",
   "main": "./src/index.mjs",
@@ -66,9 +66,9 @@
     "gdpr",
     "offline"
   ],
-  "author": "Gurseet Singh <gurseet@domscrub.tech> (https://domscrub.tech)",
+  "author": "Gurseet Singh <gurseet@domscrub.com> (https://domscrub.com)",
   "license": "MIT",
-  "homepage": "https://domscrub.tech",
+  "homepage": "https://domscrub.com",
   "bugs": {
     "url": "https://github.com/gurseetsinghahuja/domscrub/issues"
   },

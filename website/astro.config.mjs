@@ -2,7 +2,7 @@ import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 
 export default defineConfig({
-  site: 'https://domscrub.tech',
+  site: 'https://domscrub.com',
   trailingSlash: 'always',
   output: 'static',
   compressHTML: true,

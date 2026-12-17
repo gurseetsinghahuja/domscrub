@@ -319,7 +319,7 @@ test('8. Secrets validator detects JWTs, OpenAI, Anthropic, Stripe, GitHub, AWS,
     `GitHub: ${['ghp', '1234567890abcdefghijklmnopqrstuvwxyz'].join('_')}`,
     `AWS: ${'AKIA' + 'IOSFODNN7EXAMPLE'}`,
     `Slack: ${['xoxb', '123456789012', '123456789012', 'abcdefABCDEF123456'].join('-')}`,
-    'Email: founder@domscrub.tech',
+    'Email: founder@domscrub.com',
     'Phone: +358 40 123 4567',
     `${'-----BEGIN ' + 'RSA PRIVATE KEY-----'}\nMIIBOgIBAAJBAI\n${'-----END ' + 'RSA PRIVATE KEY-----'}`
   ].join('\n');
@@ -340,7 +340,7 @@ test('8. Secrets validator detects JWTs, OpenAI, Anthropic, Stripe, GitHub, AWS,
 
 test('9. Category filtering and redactText formatting options work accurately', () => {
   const awsSample = 'AKIA' + 'IOSFODNN7EXAMPLE';
-  const text = `Contact founder@domscrub.tech with key ${awsSample} and IBAN FI49 5000 9420 0287 30`;
+  const text = `Contact founder@domscrub.com with key ${awsSample} and IBAN FI49 5000 9420 0287 30`;
 
   const secretsOnly = scanText(text, { categories: ['secret'] });
   assert.equal(secretsOnly.length, 1);
@@ -1162,7 +1162,7 @@ test('30. Validator immutability: all built-in and registered validators are fro
     assert.equal(Object.isFrozen(frozenReg), true);
     assert.equal(getterReads, 1, 'detect getter must be captured once at registration time');
 
-    const res = scanText('Email founder@domscrub.tech and IBAN FI49 5000 9420 0287 30', {});
+    const res = scanText('Email founder@domscrub.com and IBAN FI49 5000 9420 0287 30', {});
     assert.equal(getterReads, 1);
     assert.ok(res.some((m) => m.id === 'email'), 'Email detection must survive cross-validator mutation attempt');
     assert.ok(res.some((m) => m.id === 'iban'));
@@ -1265,10 +1265,10 @@ test('32. scrubHarObject sanitizes Chrome _webSocketMessages frames and URL-enco
       entries: [
         {
           request: {
-            url: 'https://api.example.com/ws?recipient=founder%40domscrub.tech',
+            url: 'https://api.example.com/ws?recipient=founder%40domscrub.com',
             headers: [],
             cookies: [],
-            queryString: [{ name: 'recipient', value: 'founder%40domscrub.tech' }]
+            queryString: [{ name: 'recipient', value: 'founder%40domscrub.com' }]
           },
           response: { headers: [], cookies: [], content: { mimeType: 'text/plain', text: '' } },
           _webSocketMessages: [

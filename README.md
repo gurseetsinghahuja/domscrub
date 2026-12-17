@@ -2,7 +2,7 @@
 
 **Zero-OCR offline PII and secret DOM redactor, smart whitespace-paginated PDF 1.4 engine, CI `.har` and EXIF GPS leak guard, and `connect-src 'none'` Manifest V3 extension for Chrome, Pure Chromium, Brave, Edge, and Firefox.**
 
-Website & Offline Browser Tools: **[domscrub.tech](https://domscrub.tech)** | License: **[MIT](./LICENSE)** | Runtime Dependencies: **0**
+Website & Offline Browser Tools: **[domscrub.com](https://domscrub.com)** | License: **[MIT](./LICENSE)** | Runtime Dependencies: **0**
 
 Every day, developers, students, and support engineers paste screenshots, `.har` network recordings, and camera photos into ChatGPT, Claude, Gemini, Slack, and public GitHub Issues. Standard screenshot tools rasterize national IDs, IBANs, session cookies, and API keys directly into pixels, while standard HTML-to-PDF libraries slice lines of text horizontally across page breaks.
 
@@ -15,7 +15,7 @@ DOMScrub solves this before pixels leave your machine. Instead of running slow, 
 | **1. Core SDK & CLI** | [`domscrub`](https://www.npmjs.com/package/domscrub) | `packages/domscrub` | `0` | Sub-5ms DOM PII coordinate scanner, mathematical country ID validators, RGBA pixelate/blackout engine, `.har` scrubber, lossless EXIF GPS stripper, and Playwright `safeScreenshot()`. |
 | **2. Smart PDF Engine** | [`smart-canvas-pdf`](https://www.npmjs.com/package/smart-canvas-pdf) | `packages/smart-canvas-pdf` | `0` | Spec-compliant binary `%PDF-1.4` generator with horizontal pixel-row luminance variance whitespace pagination so A4 and Letter breaks never cut text lines in half. |
 | **3. GitHub Action** | `gurseetsinghahuja/domscrub@v1` | `action.yml` + `action/` | `0` | Node 20 pull-request scanner blocking unsanitized `.har` cookies/tokens, embedded binary EXIF `GPSInfo` (`0x8825`) image tags, and leaked live API keys. |
-| **4. Browser Extension & Web Suite** | MV3 Extension + [`domscrub.tech`](https://domscrub.tech) | `extension/` + `website/` | `0` | 100% offline full-page capture, auto-PII redaction studio, smart PDF export, and in-browser [`/har-scrubber/`](https://domscrub.tech/har-scrubber/), [`/exif-stripper/`](https://domscrub.tech/exif-stripper/), and [`/playground/`](https://domscrub.tech/playground/) tools. |
+| **4. Browser Extension & Web Suite** | MV3 Extension + [`domscrub.com`](https://domscrub.com) | `extension/` + `website/` | `0` | 100% offline full-page capture, auto-PII redaction studio, smart PDF export, and in-browser [`/har-scrubber/`](https://domscrub.com/har-scrubber/), [`/exif-stripper/`](https://domscrub.com/exif-stripper/), and [`/playground/`](https://domscrub.com/playground/) tools. |
 
 ## Quick Start
 
@@ -131,7 +131,7 @@ To load locally from source:
 
 1. Open `chrome://extensions` (works identically in Chrome, Pure Chromium, Ungoogled-Chromium, Brave, Edge, and Vivaldi).
 2. Enable **Developer mode** and click **Load unpacked**.
-3. Select the `extension/` folder in this repository (or read the dedicated Pure Chromium guide at [`domscrub.tech/chromium/`](https://domscrub.tech/chromium/)).
+3. Select the `extension/` folder in this repository (or read the dedicated Pure Chromium guide at [`domscrub.com/chromium/`](https://domscrub.com/chromium/)).
 
 ## Mathematical Validators & Open Contributor PRs
 
@@ -197,7 +197,7 @@ node extension/tests/run-tests.mjs
 
 ## Governance, Security & Author
 
-* **Security Policy**: Responsible vulnerability disclosure (`security@domscrub.tech`) and offline threat model are documented in **[SECURITY.md](./SECURITY.md)**.
+* **Security Policy**: Responsible vulnerability disclosure (`security@domscrub.com`) and offline threat model are documented in **[SECURITY.md](./SECURITY.md)**.
 * **Code of Conduct**: Contributor Covenant v2.1 in **[CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md)**.
-* **Author**: Created and maintained by **Gurseet Singh** ([domscrub.tech/about/](https://domscrub.tech/about/), [GitHub](https://github.com/gurseetsinghahuja), [LinkedIn](https://www.linkedin.com/in/gurseet-singh/)), indie founder and international student pursuing a BSc in Industrial Engineering and Management at LUT University in Finland.
+* **Author**: Created and maintained by **Gurseet Singh** ([domscrub.com/about/](https://domscrub.com/about/), [GitHub](https://github.com/gurseetsinghahuja), [LinkedIn](https://www.linkedin.com/in/gurseet-singh/)), indie founder and international student pursuing a BSc in Industrial Engineering and Management at LUT University in Finland.
 * **License**: 100% free and open-source software under the **[MIT License](./LICENSE)**.

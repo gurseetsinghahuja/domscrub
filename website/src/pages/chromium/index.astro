@@ -4,9 +4,9 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 const articleSchema = {
   '@type': 'TechArticle',
   headline: 'Installing and Running Offline MV3 Extensions in Pure Chromium, Ungoogled-Chromium, Brave, and Chrome',
-  url: 'https://domscrub.tech/chromium/',
-  author: { '@id': 'https://domscrub.tech/about/#gurseet-singh' },
-  publisher: { '@id': 'https://domscrub.tech/#organization' },
+  url: 'https://domscrub.com/chromium/',
+  author: { '@id': 'https://domscrub.com/about/#gurseet-singh' },
+  publisher: { '@id': 'https://domscrub.com/#organization' },
   description:
     'Technical guide explaining why extensions break in Pure Chromium and Ungoogled-Chromium (chrome.identity lock-in, chrome.storage.sync, MIME flags) and how DOMScrub runs 100% Google-free.',
 };
@@ -91,7 +91,7 @@ const articleSchema = {
           Download the verifiable release archive from GitHub Releases or clone the MIT monorepo directly so you can audit every readable JavaScript module locally before loading it into your browser profile.
         </p>
         <ol style="color: var(--text-secondary); font-size: 1rem; padding-left: 1.25rem; line-height: 1.65;">
-          <li>Download and extract <code>domscrub-chromium-v1.0.0.zip</code> (or clone the repository and locate the <code>extension/</code> folder).</li>
+          <li>Download and extract <code>domscrub-chromium-v1.0.1.zip</code> (or clone the repository and locate the <code>extension/</code> folder).</li>
           <li>Navigate to <code>chrome://extensions</code> in your address bar.</li>
           <li>Enable the <strong>Developer mode</strong> switch in the top-right corner.</li>
           <li>Click <strong>Load unpacked</strong> and select the extracted archive directory (or <code>extension/</code> when loading from Git).</li>

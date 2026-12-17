@@ -2,7 +2,7 @@
 
 Standalone, zero-dependency binary PDF 1.4 generator with pixel-row variance whitespace pagination for browsers (`HTMLCanvasElement` and `OffscreenCanvas`), Web Workers, Playwright, and Node.js 20+.
 
-Part of the MIT-licensed [DOMScrub](https://github.com/gurseetsinghahuja/domscrub) offline privacy ecosystem ([domscrub.tech](https://domscrub.tech)).
+Part of the MIT-licensed [DOMScrub](https://github.com/gurseetsinghahuja/domscrub) offline privacy ecosystem ([domscrub.com](https://domscrub.com)).
 
 ## Why smart-canvas-pdf Exists
 
@@ -141,6 +141,6 @@ for (const slice of slices) {
 
 ## Author & License
 
-Created by **Gurseet Singh** ([domscrub.tech](https://domscrub.tech), BSc in Industrial Engineering and Management student at LUT University, Finland).
+Created by **Gurseet Singh** ([domscrub.com](https://domscrub.com), BSc in Industrial Engineering and Management student at LUT University, Finland).
 
 Released under the [MIT License](./LICENSE).

@@ -1,6 +1,6 @@
 # DOMScrub Browser Extension: Offline PII Redactor, Full-Page Capture & Smart PDF
 
-The 100% offline Manifest V3 browser extension surface of the MIT-licensed **DOMScrub** project (`https://domscrub.tech`), created by **Gurseet Singh** (BSc in Industrial Engineering and Management at LUT University).
+The 100% offline Manifest V3 browser extension surface of the MIT-licensed **DOMScrub** project (`https://domscrub.com`), created by **Gurseet Singh** (BSc in Industrial Engineering and Management at LUT University).
 
 Works identically across **Google Chrome, Pure Chromium, Ungoogled-Chromium, Brave, Microsoft Edge, Vivaldi, and Mozilla Firefox** with zero Google-account API dependencies.
 

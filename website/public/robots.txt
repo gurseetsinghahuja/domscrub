@@ -1,5 +1,5 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://domscrub.tech/sitemap.xml
-Sitemap: https://domscrub.tech/sitemap-index.xml
+Sitemap: https://domscrub.com/sitemap.xml
+Sitemap: https://domscrub.com/sitemap-index.xml

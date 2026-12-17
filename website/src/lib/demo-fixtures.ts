@@ -165,7 +165,7 @@ export function buildPlaygroundPresets(): Record<string, { title: string; text: 
         `ANTHROPIC_API_KEY=${anthropicKey}`,
         `GITHUB_TOKEN=${ghToken}`,
         `AWS_ACCESS_KEY_ID=${awsKey}`,
-        'Developer Email: devops.alerts@domscrub.tech',
+        'Developer Email: devops.alerts@domscrub.com',
       ].join('\n'),
     },
   });

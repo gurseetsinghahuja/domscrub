@@ -1,6 +1,6 @@
 {
   "name": "domscrub-monorepo",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Zero-OCR offline PII and secret DOM redactor, smart page-break PDF engine, HAR and EXIF leak guard GitHub Action, and privacy-first MV3 browser extension.",
   "type": "module",
@@ -11,8 +11,8 @@
     "node": ">=20.0.0"
   },
   "license": "MIT",
-  "author": "Gurseet Singh <gurseet@domscrub.tech> (https://domscrub.tech)",
-  "homepage": "https://domscrub.tech",
+  "author": "Gurseet Singh <gurseet@domscrub.com> (https://domscrub.com)",
+  "homepage": "https://domscrub.com",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/gurseetsinghahuja/domscrub.git"

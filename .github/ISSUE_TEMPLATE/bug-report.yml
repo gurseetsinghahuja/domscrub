@@ -1,12 +1,12 @@
 name: Bug Report
-description: Report a defect across domscrub, smart-canvas-pdf, the GitHub Action, Browser Extension, or domscrub.tech
+description: Report a defect across domscrub, smart-canvas-pdf, the GitHub Action, Browser Extension, or domscrub.com
 title: "[Bug]: "
 labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: |
-        **Privacy Reminder**: Never upload unsanitized `.har` files, unstripped photos, or real personal identifiers to a public GitHub issue. For security vulnerabilities, email `security@domscrub.tech` privately instead.
+        **Privacy Reminder**: Never upload unsanitized `.har` files, unstripped photos, or real personal identifiers to a public GitHub issue. For security vulnerabilities, email `security@domscrub.com` privately instead.
   - type: dropdown
     id: surface
     attributes:
@@ -16,7 +16,7 @@ body:
         - "smart-canvas-pdf (npm PDF 1.4 Engine)"
         - "GitHub Action (gurseetsinghahuja/domscrub@v1)"
         - "DOMScrub Browser Extension (Chrome / Pure Chromium / Brave / Edge / Firefox)"
-        - "domscrub.tech Offline Web Tools (/har-scrubber/, /exif-stripper/, /playground/)"
+        - "domscrub.com Offline Web Tools (/har-scrubber/, /exif-stripper/, /playground/)"
     validations:
       required: true
   - type: input
