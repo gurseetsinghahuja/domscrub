@@ -1,0 +1,80 @@
+{
+  "name": "domscrub",
+  "version": "1.0.0",
+  "description": "Zero-OCR offline DOM coordinate PII redactor, mathematical national-ID and secret checksum validators, HAR sanitizer, lossless binary EXIF GPS stripper, and Playwright safeScreenshot helper.",
+  "type": "module",
+  "main": "./src/index.mjs",
+  "types": "./src/index.d.ts",
+  "bin": {
+    "domscrub": "./bin/cli.mjs"
+  },
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "import": "./src/index.mjs",
+      "default": "./src/index.mjs"
+    },
+    "./validators": {
+      "types": "./src/validators/index.d.ts",
+      "import": "./src/validators/index.mjs",
+      "default": "./src/validators/index.mjs"
+    },
+    "./har": {
+      "types": "./src/har-scrubber.d.ts",
+      "import": "./src/har-scrubber.mjs",
+      "default": "./src/har-scrubber.mjs"
+    },
+    "./exif": {
+      "types": "./src/exif-stripper.d.ts",
+      "import": "./src/exif-stripper.mjs",
+      "default": "./src/exif-stripper.mjs"
+    },
+    "./playwright": {
+      "types": "./src/playwright.d.ts",
+      "import": "./src/playwright.mjs",
+      "default": "./src/playwright.mjs"
+    }
+  },
+  "files": [
+    "bin",
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "test": "node --test tests/domscrub.test.mjs"
+  },
+  "keywords": [
+    "pii",
+    "redaction",
+    "privacy",
+    "screenshot",
+    "har",
+    "exif",
+    "gps",
+    "iban",
+    "hetu",
+    "aadhaar",
+    "personnummer",
+    "steuer-id",
+    "playwright",
+    "security",
+    "gdpr",
+    "offline"
+  ],
+  "author": "Gurseet Singh <gurseet@domscrub.tech> (https://domscrub.tech)",
+  "license": "MIT",
+  "homepage": "https://domscrub.tech",
+  "bugs": {
+    "url": "https://github.com/gurseetsinghahuja/domscrub/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gurseetsinghahuja/domscrub.git",
+    "directory": "packages/domscrub"
+  }
+}
