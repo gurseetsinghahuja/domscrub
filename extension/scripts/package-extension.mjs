@@ -36,6 +36,9 @@ export function buildChromiumManifest(baseManifest) {
  */
 export function buildFirefoxManifest(baseManifest) {
   const out = structuredClone(baseManifest);
+  if (typeof out.name === 'string' && out.name.length > 45) {
+    out.name = 'DOMScrub: Offline PII Redactor & Smart PDF';
+  }
   const swPath = out.background?.service_worker || 'background/service-worker.js';
   out.background = {
     scripts: [swPath],
@@ -44,7 +47,13 @@ export function buildFirefoxManifest(baseManifest) {
   out.browser_specific_settings = {
     gecko: {
       id: 'domscrub@domscrub.com',
-      strict_min_version: '115.0'
+      strict_min_version: '140.0',
+      data_collection_permissions: {
+        required: ['none']
+      }
+    },
+    gecko_android: {
+      strict_min_version: '142.0'
     }
   };
   return out;

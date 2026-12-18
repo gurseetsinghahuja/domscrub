@@ -206,8 +206,13 @@ test('5. Cross-browser packager builds Chromium and Firefox browser_specific_set
   assert.equal(chr.browser_specific_settings, undefined);
   assert.equal(chr.background.service_worker, 'background/service-worker.js');
 
+  assert.ok(ff.name.length <= 45, 'Firefox AMO requires manifest name <= 45 chars');
   assert.equal(ff.browser_specific_settings?.gecko?.id, 'domscrub@domscrub.com');
-  assert.equal(ff.browser_specific_settings?.gecko?.strict_min_version, '115.0');
+  assert.equal(ff.browser_specific_settings?.gecko?.strict_min_version, '140.0');
+  assert.equal(ff.browser_specific_settings?.gecko_android?.strict_min_version, '142.0');
+  assert.deepEqual(ff.browser_specific_settings?.gecko?.data_collection_permissions, {
+    required: ['none']
+  });
   assert.deepEqual(ff.background, {
     scripts: ['background/service-worker.js'],
     type: 'module'
