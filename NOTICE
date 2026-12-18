@@ -1,0 +1,19 @@
+DOMScrub
+Copyright (c) 2026 Gurseet Singh (https://domscrub.com)
+
+This repository and its published distributions contain original open-source software
+created and maintained by Gurseet Singh:
+- domscrub (https://www.npmjs.com/package/domscrub)
+- smart-canvas-pdf (https://www.npmjs.com/package/smart-canvas-pdf)
+- DOMScrub GitHub Action (https://github.com/gurseetsinghahuja/domscrub)
+- DOMScrub Manifest V3 Browser Extension and Offline Web Suite (https://domscrub.com)
+
+Source code is licensed under the MIT License (see LICENSE). Any copy, fork, or
+redistribution of all or substantial portions of the Software must retain the
+copyright notice ("Copyright (c) 2026 Gurseet Singh") and permission notice set
+forth in LICENSE.
+
+The MIT License applies strictly to copyright in the source code and does not grant
+any license or right to use the DOMScrub trademarks, product names, domain names
+(domscrub.com, domscrub.tech), official shield icons, or visual brand artwork.
+See TRADEMARK.md for mandatory rebranding rules on third-party distributions.

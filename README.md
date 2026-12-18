@@ -200,4 +200,4 @@ node extension/tests/run-tests.mjs
 * **Security Policy**: Responsible vulnerability disclosure (`security@domscrub.com`) and offline threat model are documented in **[SECURITY.md](./SECURITY.md)**.
 * **Code of Conduct**: Contributor Covenant v2.1 in **[CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md)**.
 * **Author**: Created and maintained by **Gurseet Singh** ([domscrub.com/about/](https://domscrub.com/about/), [GitHub](https://github.com/gurseetsinghahuja), [LinkedIn](https://www.linkedin.com/in/gurseet-singh/)), indie founder and international student pursuing a BSc in Industrial Engineering and Management at LUT University in Finland.
-* **License**: 100% free and open-source software under the **[MIT License](./LICENSE)**.
+* **License & Brand Rights**: Source code is 100% free and open-source software under the **[MIT License](./LICENSE)** (attribution notice in **[NOTICE](./NOTICE)**). The **DOMScrub** name, `domscrub.com` / `domscrub.tech` domains, and official shield icons are reserved trademarks of **Gurseet Singh** as detailed in **[TRADEMARK.md](./TRADEMARK.md)**.

@@ -117,14 +117,30 @@ const vercelJsonPath = path.join(websiteRoot, 'vercel.json');
 assert(fs.existsSync(vercelJsonPath), 'Missing website/vercel.json');
 if (fs.existsSync(vercelJsonPath)) {
   const vj = JSON.parse(fs.readFileSync(vercelJsonPath, 'utf8'));
-  const cspHeader = vj?.headers?.[0]?.headers?.find((h) => h.key === 'Content-Security-Policy');
+  const hdrList = vj?.headers?.[0]?.headers || [];
+  const cspHeader = hdrList.find((h) => h.key === 'Content-Security-Policy');
+  const xfoHeader = hdrList.find((h) => h.key === 'X-Frame-Options');
+  const coopHeader = hdrList.find((h) => h.key === 'Cross-Origin-Opener-Policy');
   assert(
     Boolean(
       cspHeader &&
         cspHeader.value.includes("connect-src 'none'") &&
-        cspHeader.value.includes("frame-ancestors 'none'")
+        cspHeader.value.includes("frame-ancestors 'none'") &&
+        xfoHeader?.value === 'DENY' &&
+        coopHeader?.value === 'same-origin'
     ),
-    'website/vercel.json must enforce Content-Security-Policy with connect-src none and frame-ancestors none'
+    'website/vercel.json must enforce Content-Security-Policy (connect-src none, frame-ancestors none), X-Frame-Options: DENY, and Cross-Origin-Opener-Policy: same-origin'
+  );
+}
+
+const securityTxtPath = path.join(distDir, '.well-known', 'security.txt');
+assert(fs.existsSync(securityTxtPath), 'Missing dist/.well-known/security.txt');
+if (fs.existsSync(securityTxtPath)) {
+  const secTxt = fs.readFileSync(securityTxtPath, 'utf8');
+  assert(
+    secTxt.includes('Contact: mailto:security@domscrub.com') &&
+      secTxt.includes('Canonical: https://domscrub.com/.well-known/security.txt'),
+    'dist/.well-known/security.txt must declare security@domscrub.com contact and canonical URL'
   );
 }
 if (fs.existsSync(robotsPath)) {
