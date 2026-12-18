@@ -17,6 +17,7 @@ import {
   ibanValidator,
   paymentCardValidator,
   fiHetuValidator,
+  frNirValidator,
   inAadhaarValidator,
   sePersonnummerValidator,
   deSteuerIdValidator,
@@ -27,6 +28,7 @@ import {
   isValidIban,
   isValidPaymentCard,
   isValidFiHetu,
+  isValidFrNir,
   isValidInAadhaar,
   isValidSePersonnummer,
   isValidDeSteuerId,
@@ -1509,3 +1511,27 @@ test('35. HAR forensic scrubber sanitizes binary opcode-2 ws frames, URL userinf
 
 
 
+
+test('French NIR / INSEE validator checks MOD-97 key incl. Corsica 2A/2B', () => {
+  // Synthetic numbers only; keys computed as 97 - (base mod 97).
+  assert.equal(isValidFrNir('185127512345688'), true);
+  assert.equal(isValidFrNir('1 85 12 75 123 456 88'), true);
+  assert.equal(isValidFrNir('290052A12345629'), true); // 2A -> 19
+  assert.equal(isValidFrNir('175032B00100273'), true); // 2B -> 18
+  assert.equal(isValidFrNir('185127512345687'), false); // wrong key
+  assert.equal(isValidFrNir('185127512345600'), false); // key 00 out of range
+  assert.equal(isValidFrNir('185137512345607'), false); // month 13
+  assert.equal(isValidFrNir('385127512345685'), false); // sex digit 3
+  assert.equal(isValidFrNir('18512751234568'), false); // too short
+  assert.equal(isValidFrNir(185127512345688), false); // non-string
+  assert.equal(isValidFrNir(''), false);
+
+  const findings = frNirValidator.detect(
+    'NIR 1 85 12 75 123 456 88 and bad 185127512345687 end'
+  );
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].type, 'fr-nir');
+  assert.equal(findings[0].value, '1 85 12 75 123 456 88');
+  assert.equal(findings[0].confidence, 0.99);
+  assert.equal(findings[0].country, 'FR');
+});
