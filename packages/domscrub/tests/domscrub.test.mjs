@@ -1530,7 +1530,7 @@ test('French NIR / INSEE validator checks MOD-97 key incl. Corsica 2A/2B', () =>
     'NIR 1 85 12 75 123 456 88 and bad 185127512345687 end'
   );
   assert.equal(findings.length, 1);
-  assert.equal(findings[0].type, 'fr-nir');
+  assert.equal(findings[0].id, 'fr-nir');
   assert.equal(findings[0].value, '1 85 12 75 123 456 88');
   assert.equal(findings[0].confidence, 0.99);
   assert.equal(findings[0].country, 'FR');
