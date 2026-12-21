@@ -19,6 +19,8 @@ export {
   isValidSePersonnummer,
   deSteuerIdValidator,
   isValidDeSteuerId,
+  brCpfValidator,
+  isValidBrCpf,
   usSsnValidator,
   isValidUsSsn,
   secretsValidator,

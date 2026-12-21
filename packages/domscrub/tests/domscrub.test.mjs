@@ -30,6 +30,8 @@ import {
   isValidInAadhaar,
   isValidSePersonnummer,
   isValidDeSteuerId,
+  brCpfValidator,
+  isValidBrCpf,
   isValidUsSsn,
   isValidJwt,
   scanDomCoordinates,
@@ -1120,6 +1122,7 @@ test('30. Validator immutability: all built-in and registered validators are fro
     inAadhaarValidator,
     sePersonnummerValidator,
     deSteuerIdValidator,
+    brCpfValidator,
     usSsnValidator,
     secretsValidator,
     emailValidator,
@@ -1509,3 +1512,20 @@ test('35. HAR forensic scrubber sanitizes binary opcode-2 ws frames, URL userinf
 
 
 
+
+test('Brazilian CPF validator enforces double MOD-11 check digits and rejects repeated digits', () => {
+  assert.equal(isValidBrCpf('52998224725'), true);
+  assert.equal(isValidBrCpf('529.982.247-25'), true);
+  assert.equal(isValidBrCpf('11144477735'), true);
+
+  assert.equal(isValidBrCpf('52998224726'), false); // second check digit flipped
+  assert.equal(isValidBrCpf('52998224735'), false); // first check digit flipped
+  assert.equal(isValidBrCpf('11111111111'), false); // repeated digits
+  assert.equal(isValidBrCpf('529.982.24725'), false); // malformed punctuation
+
+  const found = scanText('CPF 529.982.247-25, wrong 529.982.247-26, id 52998224725x');
+  assert.equal(found.length, 1);
+  assert.equal(found[0].id, 'br-cpf');
+  assert.equal(found[0].country, 'BR');
+  assert.equal(found[0].value, '529.982.247-25');
+});
