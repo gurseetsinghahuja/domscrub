@@ -1,6 +1,6 @@
 {
   "name": "domscrub-website",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "type": "module",
   "description": "Official static companion website and 100% offline in-browser privacy tools for DOMScrub (https://domscrub.com)",

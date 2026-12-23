@@ -1,6 +1,6 @@
 {
   "name": "smart-canvas-pdf",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Zero-dependency binary PDF 1.4 generator with pixel-row variance whitespace pagination so multi-page canvas and screenshot exports never slice lines of text.",
   "type": "module",
   "main": "./src/index.mjs",

@@ -147,6 +147,7 @@ Unlike naive regular expressions that blur every 10-digit order number or CSS ti
 | Indian Aadhaar | `in-aadhaar.mjs` | Full 12-digit Verhoeff dihedral $D_5$ group multiplication and permutation |
 | Swedish Personnummer | `se-personnummer.mjs` | Calendar birth date + 10-digit Luhn check digit |
 | German Steuer-ID | `de-steuerid.mjs` | 11-digit ISO 7064 Mod 11, 10 check digit + digit-frequency constraint |
+| French NIR / INSEE | `fr-nir.mjs` | 15 characters (including Corsica `2A`/`2B`) + Modulo-97 (`97 - (NIR % 97)`) two-digit control key |
 | Brazilian CPF | `br-cpf.mjs` | 11 digits, double MOD-11 check digits, repeated-digit sequences rejected |
 | US Social Security Number | `us-ssn.mjs` | SSA area, group, and serial allocation exclusion rules |
 | Live Secrets & Tokens | `secrets.mjs` | JWT structures, OpenAI, Anthropic, Stripe, GitHub PAT, AWS, Slack, and PEM keys |
@@ -161,13 +162,13 @@ Want to contribute to open-source privacy tooling? Pick any country below and fo
 | Denmark | `DK` | CPR-nummer (10 digits) | Valid calendar date + century rule | Open for PR |
 | Estonia | `EE` | Isikukood (11 digits) | Two-pass weighted Modulo-11 | Open for PR |
 | Netherlands | `NL` | Burgerservicenummer (BSN) | 9-digit `11-proef` weighted Modulo-11 | Open for PR |
-| France | `FR` | Numero INSEE (NIR, 15 digits) | `97 - (NIR % 97)` two-digit control key | Open for PR |
+| France | `FR` | Numero INSEE (NIR, 15 digits) | `97 - (NIR % 97)` two-digit control key | Shipped in v1.0.2 (#16) |
 | Spain | `ES` | DNI / NIE | Modulo-23 control letter table (`TRWAGMYFPDXBNJZSQVHLCKE`) | Open for PR |
 | Italy | `IT` | Codice Fiscale (16 chars) | Odd/even alphanumeric weight table Modulo-26 | Open for PR |
 | Poland | `PL` | PESEL (11 digits) | Weights `[1, 3, 7, 9]` Modulo-10 + century-encoded month | Open for PR |
 | United Kingdom | `GB` | NHS Number (10 digits) | Weights `10..2` Modulo-11 check digit | Open for PR |
 | Canada | `CA` | Social Insurance Number (SIN) | 9-digit Luhn Modulo-10 | Open for PR |
-| Brazil | `BR` | CPF (11 digits) | Dual cascading Modulo-11 check digits | Open for PR |
+| Brazil | `BR` | CPF (11 digits) | Dual cascading Modulo-11 check digits | Shipped in v1.0.2 (#17) |
 | Australia | `AU` | Tax File Number (TFN) | 8/9-digit weighted Modulo-11 (`[1,4,3,7,5,8,6,9,10]`) | Open for PR |
 | Singapore | `SG` | NRIC / FIN | Prefix-offset weighted Modulo-11 letter table | Open for PR |
 | Japan | `JP` | Individual Number (My Number) | 12-digit `Q_n` weighted Modulo-11 | Open for PR |

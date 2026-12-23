@@ -5,7 +5,7 @@ import { scanText, redactText } from '../src/validators/index.mjs';
 import { scrubHarString } from '../src/har-scrubber.mjs';
 import { inspectImageMetadata, stripImageMetadata } from '../src/exif-stripper.mjs';
 
-const VERSION = '1.0.1';
+const VERSION = '1.0.2';
 
 const HELP_TEXT = `domscrub v${VERSION}
 Offline PII redactor, mathematical national-ID and secret scanner, HAR sanitizer, and lossless EXIF GPS stripper.

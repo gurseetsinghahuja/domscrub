@@ -38,7 +38,7 @@ jobs:
       - name: Attach reproducible Chromium & Firefox ZIPs to GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_TAG: ${{ github.event.release.tag_name || 'v1.0.1' }}
+          RELEASE_TAG: ${{ github.event.release.tag_name || 'v1.0.2' }}
         run: |
           gh release upload "$RELEASE_TAG" \
             extension/dist/domscrub-chromium-*.zip \
