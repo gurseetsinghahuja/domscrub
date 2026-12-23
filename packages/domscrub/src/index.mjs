@@ -25,6 +25,8 @@ export {
   isValidBrCpf,
   usSsnValidator,
   isValidUsSsn,
+  jpMyNumberValidator,
+  isValidJpMyNumber,
   secretsValidator,
   emailValidator,
   phoneValidator,
