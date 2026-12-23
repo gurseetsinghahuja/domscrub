@@ -58,6 +58,8 @@ export declare function isValidPaymentCard(candidate: string): boolean;
 
 export declare const fiHetuValidator: Validator;
 export declare function isValidFiHetu(candidate: string): boolean;
+export declare const frNirValidator: Validator;
+export declare function isValidFrNir(candidate: string): boolean;
 
 export declare const inAadhaarValidator: Validator;
 export declare function isValidInAadhaar(candidate: string): boolean;
