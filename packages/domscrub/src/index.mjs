@@ -13,6 +13,8 @@ export {
   isValidPaymentCard,
   fiHetuValidator,
   isValidFiHetu,
+  frNirValidator,
+  isValidFrNir,
   inAadhaarValidator,
   isValidInAadhaar,
   sePersonnummerValidator,

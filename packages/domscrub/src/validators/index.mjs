@@ -1,6 +1,7 @@
 import { ibanValidator, isValidIban } from './iban.mjs';
 import { paymentCardValidator, isValidLuhn, isValidPaymentCard } from './payment-card.mjs';
 import { fiHetuValidator, isValidFiHetu } from './fi-hetu.mjs';
+import { frNirValidator, isValidFrNir } from './fr-nir.mjs';
 import { inAadhaarValidator, isValidInAadhaar } from './in-aadhaar.mjs';
 import { sePersonnummerValidator, isValidSePersonnummer } from './se-personnummer.mjs';
 import { deSteuerIdValidator, isValidDeSteuerId } from './de-steuerid.mjs';
@@ -17,6 +18,7 @@ const DEFAULT_VALIDATORS = Object.freeze([
   ibanValidator,
   paymentCardValidator,
   fiHetuValidator,
+  frNirValidator,
   inAadhaarValidator,
   sePersonnummerValidator,
   deSteuerIdValidator,
@@ -253,6 +255,8 @@ export {
   isValidPaymentCard,
   fiHetuValidator,
   isValidFiHetu,
+  frNirValidator,
+  isValidFrNir,
   inAadhaarValidator,
   isValidInAadhaar,
   sePersonnummerValidator,
