@@ -35,6 +35,8 @@ import {
   brCpfValidator,
   isValidBrCpf,
   isValidUsSsn,
+  isValidJpMyNumber,
+  jpMyNumberValidator,
   isValidJwt,
   scanDomCoordinates,
   pixelateRgbaBuffer,
@@ -1554,4 +1556,35 @@ test('Brazilian CPF validator enforces double MOD-11 check digits and rejects re
   assert.equal(found[0].id, 'br-cpf');
   assert.equal(found[0].country, 'BR');
   assert.equal(found[0].value, '529.982.247-25');
+});
+
+test('Japanese MyNumber validator checks the weighted Modulo-11 digit and leaves cards and timestamps alone', () => {
+  // Synthetic numbers. The second one has a remainder of 1, so its check digit is 0.
+  const valid = ['123456789018', '100000000030'];
+  for (const n of valid) {
+    assert.equal(isValidJpMyNumber(n), true);
+    assert.equal(isValidJpMyNumber(`${n.slice(0, 4)} ${n.slice(4, 8)} ${n.slice(8)}`), true);
+    assert.equal(isValidJpMyNumber(`${n.slice(0, 4)}-${n.slice(4, 8)}-${n.slice(8)}`), true);
+  }
+
+  // A remainder of 0 or 1 gives the same check digit, so a few single-digit
+  // changes in the first 11 digits go unnoticed. A wrong check digit never does.
+  for (const n of valid) {
+    for (let d = 0; d <= 9; d++) {
+      const other = n.slice(0, 11) + d;
+      assert.equal(isValidJpMyNumber(other), other === n);
+    }
+  }
+
+  assert.equal(isValidJpMyNumber('111111111111'), false);
+  assert.equal(isValidJpMyNumber('12345678901'), false);
+  assert.equal(isValidJpMyNumber('1234 5678-9018'), false);
+
+  const found = scanText('MyNumber 1234-5678-9018, typo 1234-5678-9019');
+  assert.deepEqual(found.map((m) => [m.id, m.value]), [['jp-mynumber', '1234-5678-9018']]);
+
+  // The same 12 digits inside a longer number are not a MyNumber.
+  for (const text of ['1234567890185', '51234567890188', '4123 1234 5678 9018', '1234 5678 9018 4123', 'A123456789018', 'FI99 1234 5678 9018 85']) {
+    assert.deepEqual(jpMyNumberValidator.detect(text), [], text);
+  }
 });

@@ -150,6 +150,7 @@ Unlike naive regular expressions that blur every 10-digit order number or CSS ti
 | French NIR / INSEE | `fr-nir.mjs` | 15 characters (including Corsica `2A`/`2B`) + Modulo-97 (`97 - (NIR % 97)`) two-digit control key |
 | Brazilian CPF | `br-cpf.mjs` | 11 digits, double MOD-11 check digits, repeated-digit sequences rejected |
 | US Social Security Number | `us-ssn.mjs` | SSA area, group, and serial allocation exclusion rules |
+| Japanese MyNumber | `jp-mynumber.mjs` | 12-digit weighted Modulo-11 check digit |
 | Live Secrets & Tokens | `secrets.mjs` | JWT structures, OpenAI, Anthropic, Stripe, GitHub PAT, AWS, Slack, and PEM keys |
 
 ### Open Country Validator PR Opportunities (Good First Issues)
@@ -171,7 +172,6 @@ Want to contribute to open-source privacy tooling? Pick any country below and fo
 | Brazil | `BR` | CPF (11 digits) | Dual cascading Modulo-11 check digits | Shipped in v1.0.2 (#17) |
 | Australia | `AU` | Tax File Number (TFN) | 8/9-digit weighted Modulo-11 (`[1,4,3,7,5,8,6,9,10]`) | Open for PR |
 | Singapore | `SG` | NRIC / FIN | Prefix-offset weighted Modulo-11 letter table | Open for PR |
-| Japan | `JP` | Individual Number (My Number) | 12-digit `Q_n` weighted Modulo-11 | Open for PR |
 
 ## Local Development & Verification
 
