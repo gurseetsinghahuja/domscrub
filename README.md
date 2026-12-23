@@ -147,6 +147,7 @@ Unlike naive regular expressions that blur every 10-digit order number or CSS ti
 | Indian Aadhaar | `in-aadhaar.mjs` | Full 12-digit Verhoeff dihedral $D_5$ group multiplication and permutation |
 | Swedish Personnummer | `se-personnummer.mjs` | Calendar birth date + 10-digit Luhn check digit |
 | German Steuer-ID | `de-steuerid.mjs` | 11-digit ISO 7064 Mod 11, 10 check digit + digit-frequency constraint |
+| Brazilian CPF | `br-cpf.mjs` | 11 digits, double MOD-11 check digits, repeated-digit sequences rejected |
 | US Social Security Number | `us-ssn.mjs` | SSA area, group, and serial allocation exclusion rules |
 | Live Secrets & Tokens | `secrets.mjs` | JWT structures, OpenAI, Anthropic, Stripe, GitHub PAT, AWS, Slack, and PEM keys |
 

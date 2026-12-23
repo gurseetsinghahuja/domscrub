@@ -69,6 +69,8 @@ export declare function isValidSePersonnummer(candidate: string): boolean;
 
 export declare const deSteuerIdValidator: Validator;
 export declare function isValidDeSteuerId(candidate: string): boolean;
+export declare const brCpfValidator: Validator;
+export declare function isValidBrCpf(candidate: string): boolean;
 
 export declare const usSsnValidator: Validator;
 export declare function isValidUsSsn(candidate: string): boolean;

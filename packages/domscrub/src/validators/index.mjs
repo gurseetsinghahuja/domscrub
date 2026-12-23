@@ -5,6 +5,7 @@ import { frNirValidator, isValidFrNir } from './fr-nir.mjs';
 import { inAadhaarValidator, isValidInAadhaar } from './in-aadhaar.mjs';
 import { sePersonnummerValidator, isValidSePersonnummer } from './se-personnummer.mjs';
 import { deSteuerIdValidator, isValidDeSteuerId } from './de-steuerid.mjs';
+import { brCpfValidator, isValidBrCpf } from './br-cpf.mjs';
 import { usSsnValidator, isValidUsSsn } from './us-ssn.mjs';
 import {
   secretsValidator,
@@ -21,6 +22,7 @@ const DEFAULT_VALIDATORS = Object.freeze([
   inAadhaarValidator,
   sePersonnummerValidator,
   deSteuerIdValidator,
+  brCpfValidator,
   usSsnValidator,
   secretsValidator,
   emailValidator,
@@ -261,6 +263,8 @@ export {
   isValidSePersonnummer,
   deSteuerIdValidator,
   isValidDeSteuerId,
+  brCpfValidator,
+  isValidBrCpf,
   usSsnValidator,
   isValidUsSsn,
   secretsValidator,
