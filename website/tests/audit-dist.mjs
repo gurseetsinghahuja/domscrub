@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const websiteRoot = path.resolve(__dirname, '..');
@@ -395,15 +395,8 @@ for (const htmlPath of htmlFiles) {
 }
 
 // 5. Functional Verification of Client-Side Privacy Engine (PII Checksums, HAR Scrubber, Binary EXIF Stripper, Smart-PDF)
-const esbuild = await import('esbuild');
-const engineTs = fs.readFileSync(path.join(srcDir, 'lib', 'privacy-engine.ts'), 'utf8');
-const fixturesTs = fs.readFileSync(path.join(srcDir, 'lib', 'demo-fixtures.ts'), 'utf8');
-
-const engineJs = (await esbuild.transform(engineTs, { loader: 'ts', format: 'esm' })).code;
-const fixturesJs = (await esbuild.transform(fixturesTs, { loader: 'ts', format: 'esm' })).code;
-
-const engineMod = await import(`data:text/javascript;base64,${Buffer.from(engineJs).toString('base64')}`);
-const fixturesMod = await import(`data:text/javascript;base64,${Buffer.from(fixturesJs).toString('base64')}`);
+const engineMod = await import(pathToFileURL(path.join(srcDir, 'lib', 'privacy-engine.ts')).href);
+const fixturesMod = await import(pathToFileURL(path.join(srcDir, 'lib', 'demo-fixtures.ts')).href);
 
 // Verify mathematical checksums & near-miss rejection across playground presets + Object.freeze immutability
 const presets = fixturesMod.buildPlaygroundPresets();

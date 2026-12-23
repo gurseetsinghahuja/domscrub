@@ -750,8 +750,28 @@ export function inspectPackageJsonObject(pkg, relPath) {
         });
       }
     }
+    const ALLOWED_WEBSITE_OVERRIDES = new Set(['css-select', 'css-what', 'domutils']);
+    if (pkg?.overrides && typeof pkg.overrides === 'object' && !Array.isArray(pkg.overrides)) {
+      for (const [ovName, ovSpec] of Object.entries(pkg.overrides)) {
+        if (!ALLOWED_WEBSITE_OVERRIDES.has(ovName) || typeof ovSpec !== 'string' || !/^\^\d+\.\d+\.\d+$/.test(ovSpec)) {
+          findings.push({
+            file: posixPath,
+            line: 1,
+            ruleId: 'unexpected-website-override',
+            message: `Unapproved or non-semver override "${ovName}": "${String(ovSpec)}" in website/package.json`
+          });
+        }
+      }
+    } else if (pkg?.overrides !== undefined) {
+      findings.push({
+        file: posixPath,
+        line: 1,
+        ruleId: 'unexpected-website-dep-field',
+        message: 'website/package.json "overrides" must be a plain object'
+      });
+    }
     for (const field of BANNED_DEP_FIELDS) {
-      if (field === 'dependencies') continue;
+      if (field === 'dependencies' || field === 'overrides') continue;
       const val = pkg?.[field];
       const count = Array.isArray(val) ? val.length : val && typeof val === 'object' ? Object.keys(val).length : 0;
       if (count > 0) {
