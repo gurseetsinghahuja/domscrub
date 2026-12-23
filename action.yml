@@ -1,5 +1,5 @@
 name: 'DOMScrub Privacy & Leak Guard'
-description: 'Zero-dependency Node 20 scanner catching unsanitized HAR files, image EXIF GPS tags, and leaked secrets or PII in pull requests.'
+description: 'Zero-dependency CI scanner blocking unsanitized HAR files, image EXIF GPS tags, and leaked secrets or PII in PRs.'
 author: 'Gurseet Singh'
 
 branding:
