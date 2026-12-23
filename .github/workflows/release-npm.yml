@@ -21,11 +21,13 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup Node.js 22 for npm Registry
+      - name: Setup Node.js 22 for npm OIDC Trusted Publishing
         uses: actions/setup-node@1d0ff469b7ec7b3cb9d8673fde0c81c44821de2a # v4.2.0
         with:
           node-version: 22
-          registry-url: https://registry.npmjs.org
+
+      - name: Upgrade npm CLI for native OIDC Trusted Publishing (>=11.5.1)
+        run: npm install -g npm@latest
 
       - name: Run Supply-Chain, Leak Guard, SDK, PDF, and Extension tests
         run: npm test
@@ -45,8 +47,6 @@ jobs:
 
       - name: Publish smart-canvas-pdf with SLSA OIDC Provenance
         working-directory: packages/smart-canvas-pdf
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           if npm view "smart-canvas-pdf@$(node -p "require('./package.json').version")" version >/dev/null 2>&1; then
             echo "smart-canvas-pdf already published at this version; skipping."
@@ -56,8 +56,6 @@ jobs:
 
       - name: Publish domscrub with SLSA OIDC Provenance
         working-directory: packages/domscrub
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           if npm view "domscrub@$(node -p "require('./package.json').version")" version >/dev/null 2>&1; then
             echo "domscrub already published at this version; skipping."
