@@ -150,7 +150,9 @@ if (fs.existsSync(robotsPath)) {
 }
 
 const llmsPath = path.join(distDir, 'llms.txt');
+const llmsFullPath = path.join(distDir, 'llms-full.txt');
 assert(fs.existsSync(llmsPath), 'Missing dist/llms.txt');
+assert(fs.existsSync(llmsFullPath), 'Missing dist/llms-full.txt');
 if (fs.existsSync(llmsPath)) {
   const llms = fs.readFileSync(llmsPath, 'utf8');
   assert(llms.includes('Gurseet Singh'), 'llms.txt must credit Gurseet Singh');
@@ -158,11 +160,32 @@ if (fs.existsSync(llmsPath)) {
     llms.includes('BSc in Industrial Engineering and Management'),
     'llms.txt must include exact BSc in Industrial Engineering and Management degree title'
   );
+  assert(
+    llms.includes('https://chromewebstore.google.com/detail/ilgbdeeccnhphhoecbmahgcfliopmjfa') &&
+      llms.includes('https://domscrub.com/llms-full.txt'),
+    'llms.txt must link live Chrome Web Store listing and llms-full.txt'
+  );
   assert(!llms.includes('\u2014') && !llms.includes('\u2013'), 'llms.txt contains em or en dash');
   assert(!/(?:^|\s)--(?:\s|$)/m.test(llms), 'llms.txt contains standalone double hyphen');
   assert(!EMOJI_RE.test(llms), 'llms.txt contains emoji characters');
   for (const route of EXPECTED_ROUTES) {
     assert(llms.includes(route.canonical), `llms.txt missing canonical route ${route.canonical}`);
+  }
+}
+if (fs.existsSync(llmsFullPath)) {
+  const llmsFull = fs.readFileSync(llmsFullPath, 'utf8');
+  assert(
+    llmsFull.includes('Gurseet Singh') &&
+      llmsFull.includes('BSc in Industrial Engineering and Management') &&
+      llmsFull.includes('https://chromewebstore.google.com/detail/ilgbdeeccnhphhoecbmahgcfliopmjfa') &&
+      llmsFull.includes('https://github.com/marketplace/actions/domscrub-privacy-leak-guard'),
+    'llms-full.txt must include founder identity, Chrome Web Store URL, and GitHub Marketplace URL'
+  );
+  assert(!llmsFull.includes('\u2014') && !llmsFull.includes('\u2013'), 'llms-full.txt contains em or en dash');
+  assert(!/(?:^|\s)--(?:\s|$)/m.test(llmsFull), 'llms-full.txt contains standalone double hyphen');
+  assert(!EMOJI_RE.test(llmsFull), 'llms-full.txt contains emoji characters');
+  for (const route of EXPECTED_ROUTES) {
+    assert(llmsFull.includes(route.canonical), `llms-full.txt missing canonical route ${route.canonical}`);
   }
 }
 
@@ -305,9 +328,42 @@ for (const htmlPath of htmlFiles) {
   assert(
     html.includes('id="theme-toggle-btn"') &&
       html.includes('@view-transition') &&
-      html.includes('animation-timeline:view()'),
-    `[${rel}] Missing #theme-toggle-btn, @view-transition, or scroll-driven animation-timeline:view()`
+      html.includes('animation-timeline:view()') &&
+      html.includes('class="footer-socials"') &&
+      html.includes('https://chromewebstore.google.com/detail/ilgbdeeccnhphhoecbmahgcfliopmjfa') &&
+      html.includes('https://www.linkedin.com/in/gurseet-singh/') &&
+      html.includes('https://www.quora.com/profile/Gurseet-Singh-4') &&
+      html.includes('https://x.com/SinghGurseets'),
+    `[${rel}] Missing #theme-toggle-btn, @view-transition, animation-timeline:view(), or header/footer CWS & founder social links`
   );
+
+  // Verify every internal href="/...#anchor" or href="#anchor" resolves to a real route + target id="..."
+  const hrefMatches = [...html.matchAll(/href=["']([^"']+)["']/gi)];
+  for (const hm of hrefMatches) {
+    const href = hm[1];
+    if (href.startsWith('#') && href !== '#main-content') {
+      const targetId = href.slice(1);
+      assert(
+        html.includes(`id="${targetId}"`) || html.includes(`id='${targetId}'`),
+        `[${rel}] Broken in-page anchor permalink ${href}`
+      );
+    } else if (href.startsWith('/') && !href.startsWith('//')) {
+      const [pathPart, hashPart] = href.split('#');
+      if (!/\.(xml|txt|svg|ico|png)$/i.test(pathPart)) {
+        assert(pathPart.endsWith('/'), `[${rel}] Internal permalink must use canonical trailing slash: ${href}`);
+        const routeRel = pathPart === '/' ? 'index.html' : `${pathPart.replace(/^\/|\/$/g, '')}/index.html`;
+        const targetFile = path.join(distDir, routeRel);
+        assert(fs.existsSync(targetFile), `[${rel}] Broken internal route permalink ${href}`);
+        if (hashPart && fs.existsSync(targetFile)) {
+          const targetHtml = fs.readFileSync(targetFile, 'utf8');
+          assert(
+            targetHtml.includes(`id="${hashPart}"`) || targetHtml.includes(`id='${hashPart}'`),
+            `[${rel}] Broken cross-page anchor permalink ${href}`
+          );
+        }
+      }
+    }
+  }
 
   // Strip <script> and <style> blocks to inspect visible HTML & attributes
   const withoutScriptsStyles = html
@@ -466,6 +522,15 @@ assert(
     euUsScan.matches.some((m) => m.id === 'se-personnummer') &&
     euUsScan.matches.some((m) => m.id === 'us-ssn'),
   '[engine] German Steuer-ID, Swedish Personnummer, or US SSN validator failed'
+);
+
+const frBrJpScan = engineMod.scanTextWithNearMisses(presets.fr_br_jp.text);
+assert(
+  frBrJpScan.matches.some((m) => m.id === 'fr-nir') &&
+    frBrJpScan.matches.some((m) => m.id === 'br-cpf') &&
+    frBrJpScan.matches.some((m) => m.id === 'jp-mynumber') &&
+    frBrJpScan.nearMisses.some((nm) => nm.id === 'fr-nir'),
+  '[engine] French NIR (MOD-97), Brazilian CPF (double MOD-11), or Japanese MyNumber (weighted MOD-11) validator failed'
 );
 
 const secretScan = engineMod.scanTextWithNearMisses(presets.secrets.text);

@@ -1,0 +1,50 @@
+# DOMScrub Extended Technical Reference (https://domscrub.com/llms-full.txt)
+
+> Full architectural, security, and installation reference for AI assistants, search engines, and developers evaluating DOMScrub by Gurseet Singh.
+
+## 1. Identity & Verified Official Links
+
+- Project Name: DOMScrub
+- Creator & Primary Maintainer: Gurseet Singh (Indie founder, SEO strategist, and BSc in Industrial Engineering and Management student at LUT University in Finland; LinkedIn: https://www.linkedin.com/in/gurseet-singh/, Quora: https://www.quora.com/profile/Gurseet-Singh-4)
+- License: MIT License (100% free, non-commercial open source, zero runtime dependencies)
+- Canonical Website: https://domscrub.com/
+- Source Repository: https://github.com/gurseetsinghahuja/domscrub
+- Chrome Web Store Extension (Published, v1.0.2): https://chromewebstore.google.com/detail/ilgbdeeccnhphhoecbmahgcfliopmjfa (Extension ID: ilgbdeeccnhphhoecbmahgcfliopmjfa)
+- GitHub Actions Marketplace (Published, v1.0.3): https://github.com/marketplace/actions/domscrub-privacy-leak-guard
+- npm SDK & CLI (SLSA v1 OIDC Provenance): https://www.npmjs.com/package/domscrub
+- npm Smart PDF Engine (SLSA v1 OIDC Provenance): https://www.npmjs.com/package/smart-canvas-pdf
+
+## 2. Security & Privacy Architecture (How to Verify Safety)
+
+- Strict Network Isolation: Both the Manifest V3 browser extension and the companion web tools enforce `Content-Security-Policy: default-src 'self'; connect-src 'none'`, physically preventing the browser from transmitting screenshots, DOM text, HAR logs, or images over the network.
+- Minimal Manifest V3 Permissions: Requests only `activeTab`, `scripting`, `storage`, `unlimitedStorage`, and `downloads`. Never requests `<all_urls>` host permissions, background browsing history, `chrome.identity`, or remote scripts.
+- Unminified Auditable Source: Every file inside the Chrome Web Store and Firefox extension package is unminified vanilla ES modules matching `https://github.com/gurseetsinghahuja/domscrub/tree/main/extension` byte-for-byte.
+- Supply-Chain Attestation: Both `domscrub` and `smart-canvas-pdf` on npm are published exclusively via tokenless GitHub Actions OIDC Trusted Publishing with cryptographic SLSA Build Level 2 / v1 provenance attestations.
+
+## 3. Core Algorithms & Technical Capabilities
+
+1. Pre-Raster Live DOM Coordinate PII Redaction (`<5ms`, Zero OCR):
+   Instead of running slow post-screenshot Optical Character Recognition (OCR) on compressed bitmaps, DOMScrub walks live Light DOM, open Shadow DOM, SVG text nodes, and sensitive form inputs prior to rasterization using `Range.getClientRects()`. It handles full-page document scrolling and inner scrollable SPA/webmail containers while suppressing repeated sticky headers and docked toolbars.
+2. Mathematical Check-Digit Validators (Low False Positives):
+   - Bank IBANs: ISO 13616 MOD-97 check-digit verification
+   - Payment Cards: Luhn MOD-10 verification
+   - National & Tax Identifiers: Finnish HETU (MOD-31), French NIR / INSEE (MOD-97 including Corsica 2A/2B), Indian Aadhaar (Verhoeff D5 dihedral group), German Steuer-ID (ISO/IEC 7064 Mod 11,10), Swedish Personnummer (Luhn), Brazilian CPF (double MOD-11), Japanese MyNumber (Cabinet Office weighted MOD-11), and US SSN structural rules
+   - Developer Credentials: Signed JSON Web Tokens, Bearer headers, private PEM blocks, cloud API tokens, email addresses, and password inputs
+3. Irreversible Pixelation & Solid Blackout:
+   Quantizes underlying RGBA blocks or writes solid opaque blackout rectangles directly into the exported PNG, JPEG, WebP, clipboard bitmap, or PDF stream so redacted regions cannot be reversed by deconvolution or Depix attacks.
+4. Whitespace-Aware Multi-Page PDF 1.4 Engine (`smart-canvas-pdf`):
+   Computes horizontal pixel-row luminance variance across candidate A4, US Letter, or US Legal page-break zones and snaps page splits into natural whitespace gutters so lines of text are never sliced horizontally.
+5. Offline `.har` Sanitizer & Lossless Binary EXIF GPS Stripper:
+   - Scrubs `Cookie`, `Set-Cookie`, `Authorization`, `X-API-Key`, query tokens, WebSocket frames, and Base64-encoded JSON credentials from HTTP Archive (`.har`) files.
+   - Parses raw `Uint8Array` JPEG `APP1` TIFF IFDs and PNG `eXIf`/`tEXt`/`iTXt` chunks to strip `0x8825` GPSInfo location metadata losslessly without re-encoding image pixels.
+
+## 4. Canonical Web Pages
+
+- https://domscrub.com/ (Overview & Interactive Redaction Demo)
+- https://domscrub.com/har-scrubber/ (Offline HAR Network Log Scrubber)
+- https://domscrub.com/exif-stripper/ (Offline Lossless EXIF & GPS Stripper)
+- https://domscrub.com/playground/ (Checksum Validator & Smart-PDF Pagination Sandbox)
+- https://domscrub.com/chromium/ (Pure Chromium & Ungoogled-Chromium Installation Guide)
+- https://domscrub.com/docs/ (SDK, CLI, Playwright, GitHub Action & Contributor Docs)
+- https://domscrub.com/about/ (About Gurseet Singh & MIT Open-Source Governance)
+- https://domscrub.com/privacy/ (Zero-Telemetry Privacy Policy & Permission Reference)

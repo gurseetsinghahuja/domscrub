@@ -161,7 +161,7 @@ const pdfBytes = await canvasToSmartPdf(stitchedCanvas, &#123;
   <section class="section-block" id="github-action">
     <h2>4. GitHub Action Pull-Request Guard (<code>gurseetsinghahuja/domscrub@v1</code>)</h2>
     <p>
-      Add our zero-dependency Node 20 GitHub Action to any repository so pull requests automatically fail with inline file annotations and a Markdown job summary whenever someone commits an unsanitized <code>.har</code> file, a JPEG or PNG carrying binary EXIF <code>0x8825</code> GPS coordinates, or exposed API keys.
+      Published on the <a href="https://github.com/marketplace/actions/domscrub-privacy-leak-guard" rel="noopener noreferrer">GitHub Actions Marketplace</a>, our zero-dependency Node 20 Action makes pull requests fail automatically with inline file annotations and a Markdown job summary whenever someone commits an unsanitized <code>.har</code> file, a JPEG or PNG carrying binary EXIF <code>0x8825</code> GPS coordinates, or exposed API keys.
     </p>
 
     <div class="code-header">
@@ -256,13 +256,19 @@ jobs:
             <td>Finland, Sweden, Germany</td>
             <td>HETU, Personnummer, Steuer-ID</td>
             <td>MOD-31, Luhn-10, ISO 7064 Mod 11,10</td>
-            <td><span class="badge badge-emerald">Shipped in v1.0</span></td>
+            <td><span class="badge badge-emerald">Shipped in v1.0.2</span></td>
+          </tr>
+          <tr>
+            <td>France, Brazil, Japan</td>
+            <td>NIR (INSEE), CPF, MyNumber</td>
+            <td>MOD-97 key, Double MOD-11, Weighted MOD-11</td>
+            <td><span class="badge badge-emerald">Shipped in v1.0.2</span></td>
           </tr>
           <tr>
             <td>India, United States, Global</td>
             <td>Aadhaar, SSN, IBAN, Cards</td>
             <td>Verhoeff D5, SSA Bounds, MOD-97, Luhn</td>
-            <td><span class="badge badge-emerald">Shipped in v1.0</span></td>
+            <td><span class="badge badge-emerald">Shipped in v1.0.2</span></td>
           </tr>
           <tr>
             <td>Netherlands &amp; Belgium</td>
@@ -271,15 +277,15 @@ jobs:
             <td><span class="badge badge-cyan">Good First PR</span></td>
           </tr>
           <tr>
-            <td>France &amp; Spain</td>
-            <td>NIR (INSEE) / DNI &amp; NIE</td>
-            <td>MOD-97 key / MOD-23 letter table</td>
+            <td>Spain, Italy &amp; Portugal</td>
+            <td>DNI &amp; NIE / Codice Fiscale / NIF</td>
+            <td>MOD-23 letter table / Weighted MOD-11</td>
             <td><span class="badge badge-cyan">Good First PR</span></td>
           </tr>
           <tr>
-            <td>Brazil, Canada &amp; UK</td>
-            <td>CPF, SIN, NHS Number</td>
-            <td>Double MOD-11, Luhn-9, Weighted MOD-11</td>
+            <td>Canada, UK &amp; Australia</td>
+            <td>SIN, NHS Number, TFN</td>
+            <td>Luhn-9 &amp; Weighted MOD-11</td>
             <td><span class="badge badge-cyan">Good First PR</span></td>
           </tr>
           <tr>

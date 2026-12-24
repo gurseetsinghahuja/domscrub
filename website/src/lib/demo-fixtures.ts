@@ -121,12 +121,16 @@ export function buildPlaygroundPresets(): Record<string, { title: string; text: 
   const ibanValid = ['FI49', '5000', '9420', '0287', '30'].join(' ');
   const ibanBad = ['FI99', '5000', '9420', '0287', '30'].join(' ');
   const aadhaarValid = ['2341', '2341', '2346'].join(' ');
-  const aadhaarBad = ['2341', '2341', '2347'].join(' ');
+  const aadhaarBad = ['2341', '2341', '2348'].join(' ');
   const cardValid = ['4532', '0151', '1283', '0366'].join(' ');
   const cardBad = ['4532', '0151', '1283', '0361'].join(' ');
   const seValid = ['811218', '-9876'].join('');
   const deValid = '86095742719';
   const usValid = ['123', '45', '6789'].join('-');
+  const frValid = ['1', '85', '05', '75', '116', '234', '20'].join(' ');
+  const frBad = ['1', '85', '05', '75', '116', '234', '21'].join(' ');
+  const brValid = ['529.982', '247-25'].join('.');
+  const jpValid = ['1234', '5678', '9018'].join('-');
   const anthropicKey = joinParts('-', 'sk', 'ant', 'api03', 'DemoKey9876543210abcdefghijklm');
   const ghToken = joinParts('_', 'ghp', 'DemoPatToken1234567890abcdefghij');
   const awsKey = joinParts('', 'AK', 'IA', 'IOSFODNN7EXAMPLE');
@@ -160,6 +164,16 @@ export function buildPlaygroundPresets(): Record<string, { title: string; text: 
         `German Steuer-ID (ISO 7064 Mod 11,10): ${deValid}`,
         `Swedish Personnummer (Date + Luhn): ${seValid}`,
         `US Social Security Number: ${usValid}`,
+      ].join('\n'),
+    },
+    fr_br_jp: {
+      title: 'French NIR (INSEE), Brazilian CPF & Japanese MyNumber',
+      text: [
+        'Community Checksum Validators (Shipped in v1.0.2)',
+        `French NIR / INSEE (MOD-97): ${frValid}`,
+        `Invalid French NIR Key Rejected: ${frBad}`,
+        `Brazilian CPF (Double MOD-11): ${brValid}`,
+        `Japanese MyNumber (Weighted MOD-11): ${jpValid}`,
       ].join('\n'),
     },
     secrets: {

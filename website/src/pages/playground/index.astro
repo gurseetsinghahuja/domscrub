@@ -11,12 +11,12 @@ const sandboxSchema = {
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
   author: { '@id': 'https://domscrub.com/about/#gurseet-singh' },
   description:
-    'Interactive browser sandbox testing mathematical PII detection (Finnish HETU, IBAN MOD-97, Luhn cards, Indian Aadhaar Verhoeff, Swedish Personnummer, German Steuer-ID, US SSN, API keys) and Smart-PDF row-variance pagination.',
+    'Interactive browser sandbox testing mathematical PII detection (Finnish HETU, French NIR, IBAN MOD-97, Luhn cards, Indian Aadhaar Verhoeff, Swedish Personnummer, German Steuer-ID, Brazilian CPF, Japanese MyNumber, US SSN, API keys) and Smart-PDF row-variance pagination.',
 };
 ---
 <BaseLayout
   title="PII Checksum & Smart-PDF Pagination Playground | DOMScrub"
-  description="Test Finnish HETU, IBAN MOD-97, Indian Aadhaar Verhoeff, Swedish Personnummer, German Steuer-ID, and Smart-PDF row-variance pagination live in browser."
+  description="Test Finnish HETU, French NIR, IBAN MOD-97, Indian Aadhaar, Brazilian CPF, Japanese MyNumber, and Smart-PDF whitespace pagination live in your browser."
   canonicalPath="/playground/"
   extraSchemas={[sandboxSchema]}
 >
@@ -44,6 +44,9 @@ const sandboxSchema = {
         </button>
         <button type="button" class="btn btn-secondary btn-sm pg-preset-btn" data-preset="eu_us">
           DE / SE / US IDs
+        </button>
+        <button type="button" class="btn btn-secondary btn-sm pg-preset-btn" data-preset="fr_br_jp">
+          FR / BR / JP IDs
         </button>
         <button type="button" class="btn btn-secondary btn-sm pg-preset-btn" data-preset="secrets">
           Cloud &amp; AI Keys

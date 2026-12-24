@@ -180,6 +180,46 @@ export function verifyUsSsn(raw: string): boolean {
   return true;
 }
 
+export function verifyFrNir(raw: string): boolean {
+  const nir = raw.replace(/\s+/g, '').toUpperCase();
+  if (!/^[12]\d{2}(?:0[1-9]|1[0-2])(?:\d{2}|2[AB])\d{6}\d{2}$/.test(nir)) return false;
+  const key = Number(nir.slice(13));
+  if (key < 1 || key > 97) return false;
+  const base = nir.slice(0, 13).replace('2A', '19').replace('2B', '18');
+  return 97 - (Number(base) % 97) === key;
+}
+
+export function verifyBrCpf(raw: string): boolean {
+  if (!/^(?:\d{11}|\d{3}\.\d{3}\.\d{3}-\d{2})$/.test(raw.trim())) return false;
+  const digits = raw.trim().replace(/[.-]/g, '');
+  if (/^(\d)\1{10}$/.test(digits)) return false;
+  const calc = (len: number): number => {
+    let sum = 0;
+    for (let i = 0; i < len; i++) {
+      sum += (digits.charCodeAt(i) - 48) * (len + 1 - i);
+    }
+    const rem = (sum * 10) % 11;
+    return rem === 10 ? 0 : rem;
+  };
+  return calc(9) === digits.charCodeAt(9) - 48 && calc(10) === digits.charCodeAt(10) - 48;
+}
+
+const JP_MYNUMBER_WEIGHTS: readonly number[] = Object.freeze([6, 5, 4, 3, 2, 7, 6, 5, 4, 3, 2]);
+
+export function verifyJpMyNumber(raw: string): boolean {
+  const trimmed = raw.trim();
+  if (!/^(?:\d{12}|\d{4} \d{4} \d{4}|\d{4}-\d{4}-\d{4})$/.test(trimmed)) return false;
+  const digits = trimmed.replace(/[ -]/g, '');
+  if (/^(\d)\1+$/.test(digits)) return false;
+  let sum = 0;
+  for (let i = 0; i < 11; i++) {
+    sum += (digits.charCodeAt(i) - 48) * JP_MYNUMBER_WEIGHTS[i];
+  }
+  const rem = sum % 11;
+  const expected = rem <= 1 ? 0 : 11 - rem;
+  return digits.charCodeAt(11) - 48 === expected;
+}
+
 export function scanTextWithNearMisses(text: string, options: ScanOptions = {}): ScanResult {
   const rawMatches: PiiMatch[] = [];
   const nearMisses: NearMiss[] = [];
@@ -318,6 +358,68 @@ export function scanTextWithNearMisses(text: string, options: ScanOptions = {}):
     }
   }
 
+  if (allow('national-id', 'fr-nir')) {
+    const nirRe =
+      /(?<![A-Za-z0-9])(?:[12]\d{2}(?:0[1-9]|1[0-2])(?:\d{2}|2[AB])\d{8}|[12] \d{2} (?:0[1-9]|1[0-2]) (?:\d{2}|2[AB]) \d{3} \d{3} \d{2})(?![A-Za-z0-9])/gi;
+    let m: RegExpExecArray | null;
+    while ((m = nirRe.exec(text)) !== null) {
+      const spanStart = m.index;
+      const spanEnd = m.index + m[0].length;
+      if (overlapsClaimed(spanStart, spanEnd)) continue;
+      if (verifyFrNir(m[0])) {
+        claimSpan(spanStart, spanEnd);
+        rawMatches.push({
+          start: spanStart,
+          end: spanEnd,
+          value: m[0],
+          id: 'fr-nir',
+          label: 'French NIR / INSEE',
+          category: 'national-id',
+          country: 'FR',
+          checksumFormula: 'INSEE MOD-97 key (97 - N mod 97)',
+        });
+      } else if (m[0].includes(' ')) {
+        claimSpan(spanStart, spanEnd);
+        nearMisses.push({
+          value: m[0],
+          id: 'fr-nir',
+          label: 'French NIR Candidate',
+          reason: 'Failed INSEE MOD-97 key verification',
+        });
+      }
+    }
+  }
+
+  if (allow('national-id', 'br-cpf')) {
+    const cpfFormattedRe = /(?<![A-Za-z0-9.\-/])\d{3}\.\d{3}\.\d{3}-\d{2}(?![A-Za-z0-9]|[.\-/]\d)/g;
+    let m: RegExpExecArray | null;
+    while ((m = cpfFormattedRe.exec(text)) !== null) {
+      const spanStart = m.index;
+      const spanEnd = m.index + m[0].length;
+      if (overlapsClaimed(spanStart, spanEnd)) continue;
+      claimSpan(spanStart, spanEnd);
+      if (verifyBrCpf(m[0])) {
+        rawMatches.push({
+          start: spanStart,
+          end: spanEnd,
+          value: m[0],
+          id: 'br-cpf',
+          label: 'Brazilian CPF',
+          category: 'national-id',
+          country: 'BR',
+          checksumFormula: 'Double MOD-11 check digits',
+        });
+      } else {
+        nearMisses.push({
+          value: m[0],
+          id: 'br-cpf',
+          label: 'Brazilian CPF Candidate',
+          reason: 'Failed Brazilian CPF double MOD-11 check digits',
+        });
+      }
+    }
+  }
+
   // Scan Payment Card spans (13 to 19 digits, ReDoS-safe grouped pattern) before 12-digit Aadhaar / 11-digit Steuer-ID
   {
     const cardRe =
@@ -358,15 +460,17 @@ export function scanTextWithNearMisses(text: string, options: ScanOptions = {}):
     }
   }
 
-  if (allow('national-id', 'in-aadhaar')) {
-    const aadhaarRe = /(?<![0-9A-Za-z-])(?<!\d[ -])[2-9]\d{3}(?: \d{4} \d{4}|-\d{4}-\d{4}|\d{8})(?![0-9A-Za-z-])(?![ -]\d)/g;
+  if (allow('national-id', 'in-aadhaar') || allow('national-id', 'jp-mynumber')) {
+    const twelveDigitRe =
+      /(?<![A-Za-z]{2}\d{2}[ -])(?<![0-9A-Za-z-])(?<!\d[ -])\d{4}(?: \d{4} \d{4}|-\d{4}-\d{4}|\d{8})(?![0-9A-Za-z-])(?![ -]\d)/g;
     let m: RegExpExecArray | null;
-    while ((m = aadhaarRe.exec(text)) !== null) {
+    while ((m = twelveDigitRe.exec(text)) !== null) {
       const spanStart = m.index;
       const spanEnd = m.index + m[0].length;
       if (overlapsClaimed(spanStart, spanEnd)) continue;
-      claimSpan(spanStart, spanEnd);
-      if (verifyVerhoeffAadhaar(m[0])) {
+      const startsTwoToNine = /^[2-9]/.test(m[0]);
+      if (startsTwoToNine && allow('national-id', 'in-aadhaar') && verifyVerhoeffAadhaar(m[0])) {
+        claimSpan(spanStart, spanEnd);
         rawMatches.push({
           start: spanStart,
           end: spanEnd,
@@ -377,25 +481,46 @@ export function scanTextWithNearMisses(text: string, options: ScanOptions = {}):
           country: 'IN',
           checksumFormula: 'Verhoeff dihedral D5 checksum',
         });
-      } else {
+      } else if (allow('national-id', 'jp-mynumber') && verifyJpMyNumber(m[0])) {
+        claimSpan(spanStart, spanEnd);
+        rawMatches.push({
+          start: spanStart,
+          end: spanEnd,
+          value: m[0],
+          id: 'jp-mynumber',
+          label: 'Japanese MyNumber',
+          category: 'national-id',
+          country: 'JP',
+          checksumFormula: 'Cabinet Office weighted MOD-11',
+        });
+      } else if (startsTwoToNine && allow('national-id', 'in-aadhaar')) {
+        claimSpan(spanStart, spanEnd);
         nearMisses.push({
           value: m[0],
           id: 'in-aadhaar',
           label: '12-Digit Candidate',
-          reason: 'Failed Verhoeff dihedral D5 checksum',
+          reason: 'Failed Verhoeff dihedral D5 & weighted MOD-11 checksums',
+        });
+      } else if (!startsTwoToNine && allow('national-id', 'jp-mynumber') && /[ -]/.test(m[0])) {
+        claimSpan(spanStart, spanEnd);
+        nearMisses.push({
+          value: m[0],
+          id: 'jp-mynumber',
+          label: 'Japanese MyNumber Candidate',
+          reason: 'Failed Cabinet Office weighted MOD-11 check digit',
         });
       }
     }
   }
 
-  if (allow('national-id', 'de-steuerid')) {
-    const deRe = /(?<![0-9A-Za-z-])(?<!\d[ -])[1-9]\d{10}(?![0-9A-Za-z-])(?![ -]\d)/g;
+  if (allow('national-id', 'de-steuerid') || allow('national-id', 'br-cpf')) {
+    const elevenRe = /(?<![0-9A-Za-z.\-/])(?<!\d[ -])\d{11}(?![0-9A-Za-z.\-/])(?![ -]\d)/g;
     let m: RegExpExecArray | null;
-    while ((m = deRe.exec(text)) !== null) {
+    while ((m = elevenRe.exec(text)) !== null) {
       const spanStart = m.index;
       const spanEnd = m.index + m[0].length;
       if (overlapsClaimed(spanStart, spanEnd)) continue;
-      if (verifyDeSteuerId(m[0])) {
+      if (m[0].charCodeAt(0) !== 48 && allow('national-id', 'de-steuerid') && verifyDeSteuerId(m[0])) {
         claimSpan(spanStart, spanEnd);
         rawMatches.push({
           start: spanStart,
@@ -407,7 +532,19 @@ export function scanTextWithNearMisses(text: string, options: ScanOptions = {}):
           country: 'DE',
           checksumFormula: 'ISO 7064 Mod 11, 10 + frequency rule',
         });
-      } else {
+      } else if (allow('national-id', 'br-cpf') && verifyBrCpf(m[0])) {
+        claimSpan(spanStart, spanEnd);
+        rawMatches.push({
+          start: spanStart,
+          end: spanEnd,
+          value: m[0],
+          id: 'br-cpf',
+          label: 'Brazilian CPF',
+          category: 'national-id',
+          country: 'BR',
+          checksumFormula: 'Double MOD-11 check digits',
+        });
+      } else if (m[0].charCodeAt(0) !== 48 && allow('national-id', 'de-steuerid')) {
         nearMisses.push({
           value: m[0],
           id: 'de-steuerid',

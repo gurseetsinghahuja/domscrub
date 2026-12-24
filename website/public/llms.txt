@@ -2,16 +2,20 @@
 
 > MIT open-source offline pre-raster DOM PII redactor, smart-pagination PDF 1.4 generator, offline HAR session sanitizer, lossless binary EXIF GPS stripper, cross-browser Manifest V3 extension (CSP connect-src 'none'), and GitHub Action CI leak guard.
 
-Author: Gurseet Singh (Indie founder, SEO strategist, and BSc in Industrial Engineering and Management student at LUT University in Finland)
+Author: Gurseet Singh (Indie founder, SEO strategist, and BSc in Industrial Engineering and Management student at LUT University in Finland; LinkedIn: https://www.linkedin.com/in/gurseet-singh/, Quora: https://www.quora.com/profile/Gurseet-Singh-4)
 Repository: https://github.com/gurseetsinghahuja/domscrub
+Chrome Web Store: https://chromewebstore.google.com/detail/ilgbdeeccnhphhoecbmahgcfliopmjfa
+GitHub Actions Marketplace: https://github.com/marketplace/actions/domscrub-privacy-leak-guard
+npm Packages: https://www.npmjs.com/package/domscrub and https://www.npmjs.com/package/smart-canvas-pdf
+Extended Technical Reference: https://domscrub.com/llms-full.txt
 License: MIT
 
 ## Four Open-Source Ecosystem Surfaces
 
-- `domscrub` (npm SDK & CLI): Pre-raster Light + open Shadow DOM PII coordinate scanner (`Range.getClientRects()` in under 5 ms with zero OCR), mathematical checksum validators (Finnish HETU MOD-31, IBAN ISO 13616 MOD-97, Payment Cards Luhn, Indian Aadhaar Verhoeff D5, Swedish Personnummer, German Steuer-ID ISO 7064 Mod 11,10, US SSN, and Cloud/AI API keys), irreversible RGBA canvas pixelation, `.har` scrubber (`domscrub/har`), lossless binary EXIF GPS stripper (`domscrub/exif`), and Playwright `safeScreenshot()` fixture (`domscrub/playwright`).
-- `smart-canvas-pdf` (npm): Zero-dependency binary PDF 1.4 writer with pixel-row luminance variance whitespace pagination so multi-page screenshots and canvases never slice text lines horizontally across A4 or US Letter breaks.
-- `gurseetsinghahuja/domscrub@v1` (GitHub Action): Zero-dependency Node 20 pull-request scanner blocking unsanitized `.har` files, committed JPEG/PNG images containing binary EXIF `0x8825` GPSInfo tags, and exposed API secrets.
-- DOMScrub MV3 Browser Extension + Offline Web Tools: 100% offline full-page capture, auto-PII redaction studio, and Smart-PDF exporter running identically in Google Chrome, Pure Chromium, Ungoogled-Chromium, Brave, Microsoft Edge, Vivaldi, and Mozilla Firefox (`connect-src 'none'`, zero `chrome.identity`, zero `<all_urls>`).
+- [DOMScrub Chrome Web Store Extension (v1.0.2)](https://chromewebstore.google.com/detail/ilgbdeeccnhphhoecbmahgcfliopmjfa): 100% offline Manifest V3 full-page screenshot stitcher (including inner-scroll webmail and SPA containers), pre-raster `<5ms` Auto-PII redaction studio, Smart-PDF exporter, `.har` scrubber, and EXIF GPS stripper by Gurseet Singh (`ID: ilgbdeeccnhphhoecbmahgcfliopmjfa`, strict `connect-src 'none'`, zero `<all_urls>`, works in Chrome, Pure Chromium, Ungoogled-Chromium, Brave, Edge, Vivaldi, and Firefox).
+- [domscrub on npm](https://www.npmjs.com/package/domscrub): Zero-dependency SDK & CLI published with tokenless GitHub Actions SLSA v1 OIDC provenance. Features pre-raster Light + open Shadow DOM PII coordinate scanning (`Range.getClientRects()` in under 5 ms with zero OCR), mathematical checksum validators (Finnish HETU MOD-31, French NIR MOD-97, IBAN ISO 13616 MOD-97, Payment Cards Luhn, Indian Aadhaar Verhoeff D5, Swedish Personnummer, German Steuer-ID ISO 7064 Mod 11,10, Brazilian CPF double MOD-11, Japanese MyNumber weighted MOD-11, US SSN, and Cloud/AI API keys), irreversible RGBA canvas pixelation, `.har` scrubber (`domscrub/har`), lossless binary EXIF GPS stripper (`domscrub/exif`), and Playwright `safeScreenshot()` fixture (`domscrub/playwright`).
+- [smart-canvas-pdf on npm](https://www.npmjs.com/package/smart-canvas-pdf): Zero-dependency binary PDF 1.4 writer (SLSA v1 OIDC provenance) with pixel-row luminance variance whitespace pagination so multi-page screenshots and canvases never slice text lines horizontally across A4 or US Letter breaks.
+- [DOMScrub Privacy & Leak Guard on GitHub Marketplace](https://github.com/marketplace/actions/domscrub-privacy-leak-guard): Zero-dependency Node 20 pull-request scanner (`uses: gurseetsinghahuja/domscrub@v1`) blocking unsanitized `.har` files, committed JPEG/PNG images containing binary EXIF `0x8825` GPSInfo tags, and exposed API secrets.
 
 ## Canonical Routes & Interactive Offline Browser Tools
 
