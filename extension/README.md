@@ -17,7 +17,7 @@ Works identically across **Google Chrome, Pure Chromium, Ungoogled-Chromium, Bra
    - Walks Light DOM and open Shadow DOM text nodes via `Range.getClientRects()` plus `<input type="password">` and sensitive form inputs before rasterizing.
    - Mathematical checksum validation for ISO 13616 MOD-97 IBANs, Luhn payment cards, Finnish HETU (`henkilötunnus`), Indian Aadhaar (Verhoeff), Swedish Personnummer, German Steuer-ID, US SSN, email addresses, and live API keys / JWTs (`sk_live_`, `sk-ant-`, `sk-`, `ghp_`, `AKIA`, `eyJ...`).
    - Pre-places non-destructive, reviewable redaction boxes inside DOMScrub Studio with a 1-click **Toggle Auto-Scrub** and per-item **Add/Remove PII Boxes** panel before pasting into ChatGPT, Claude, Gemini, or GitHub Issues.
-2. **4 Capture Modes (`Alt+Shift+P` / `Alt+Shift+V`):**
+2. **4 Capture Modes (`Ctrl+Shift+9` / `Ctrl+Shift+8`):**
    - **Full Page** (scroll-and-stitch with sticky header deduplication and inner-scroll SPA dashboard detection), **Visible Viewport**, **Custom Area**, and **DOM Element** (including tall multi-viewport elements).
 3. **Built-In Offline `.har` & Image EXIF GPS Sanitizer (`lib/file-scrubber.js`):**
    - Drop any `.har` network capture to download a sanitized `.scrubbed.har` with `Cookie`, `Set-Cookie`, `Authorization`, `X-API-Key`, Bearer JWTs, query tokens, and body PII stripped locally.
@@ -41,7 +41,7 @@ Works identically across **Google Chrome, Pure Chromium, Ungoogled-Chromium, Bra
 | CWS Review Field | DOMScrub Declaration & Justification |
 | :--- | :--- |
 | **Single Purpose** | Capture full-page, viewport, area, or element screenshots and sanitize sensitive PII, API keys, `.har` logs, and image EXIF GPS metadata 100% offline before exporting PNG, JPEG, WebP, or smart PDFs. |
-| **`activeTab`** | Grants temporary access exclusively to the currently active tab after an explicit user click or shortcut (`Alt+Shift+P` / `Alt+Shift+V`) without requesting `<all_urls>` or persistent `host_permissions`. |
+| **`activeTab`** | Grants temporary access exclusively to the currently active tab after an explicit user click or shortcut (`Ctrl+Shift+9` / `Ctrl+Shift+8`) without requesting `<all_urls>` or persistent `host_permissions`. |
 | **`scripting`** | Injects the on-demand pre-raster PII coordinate scanner (`lib/pii-core.js`) and scroll-stitch controller (`content/capture.js`) into the active tab only during an explicit capture. |
 | **`storage`** | Saves user preferences (Auto-PII categories, image format, PDF layout, and Studio theme) strictly inside local `chrome.storage.local` with zero cloud sync. |
 | **`unlimitedStorage`** | Allows full-resolution Retina screenshots and non-destructive redaction layers to be stored locally inside the browser's `IndexedDB` capture history without hitting the 5 MB quota cap. |

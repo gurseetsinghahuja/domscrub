@@ -676,6 +676,13 @@
 
   /* ======================== 6. Live Light + Shadow DOM Coordinate Scanner ======================== */
 
+  // Generic role mailbox prefixes excluded from handle-only attribute chip redaction
+  const GENERIC_MAILBOX_LOCALS = new Set([
+    'me', 'info', 'help', 'support', 'contact', 'sales', 'admin', 'hello',
+    'team', 'office', 'press', 'media', 'legal', 'privacy', 'security',
+    'billing', 'careers', 'jobs', 'noreply', 'no-reply', 'newsletter', 'news'
+  ]);
+
   // Allow visible <svg><text>/<tspan> while skipping non-visual scripts, styles, and SVG definition/metadata nodes
   const SKIP_TAGS = new Set([
     'SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE', 'HEAD', 'META', 'LINK',
@@ -799,6 +806,42 @@
           if (tag === 'SELECT') {
             // Closed <option> children have 0 client rects in Blink; <select> itself was already inspected
             continue;
+          }
+        }
+
+        // Detect webmail recipient/sender handle chips (e.g. Gmail <span email="user.name@gmail.com">user.name</span>)
+        if (categories.emails !== false && typeof node.getAttribute === 'function') {
+          const attrEmail = (
+            node.getAttribute('email') ||
+            node.getAttribute('data-hovercard-id') ||
+            node.getAttribute('data-email') ||
+            ''
+          ).trim();
+          if (attrEmail && attrEmail.includes('@') && validateEmail(attrEmail)) {
+            const localPart = attrEmail.slice(0, attrEmail.indexOf('@')).toLowerCase();
+            if (localPart.length >= 3 && !GENERIC_MAILBOX_LOCALS.has(localPart)) {
+              const rawChipText = typeof node.textContent === 'string' ? node.textContent.trim() : '';
+              if (rawChipText.length >= 3 && rawChipText.length <= 80 && !rawChipText.includes('@')) {
+                const cleanChip = rawChipText
+                  .replace(/^[<\s"'(\[]+|[>\s"')\],;:\u25be\u25bc\u25b4\u25b2]+$/g, '')
+                  .toLowerCase();
+                if (cleanChip === localPart || cleanChip === `@${localPart}`) {
+                  const posCtx = getPositionContext(node);
+                  if (!posCtx.hidden && typeof node.getBoundingClientRect === 'function') {
+                    pushBox(
+                      node.getBoundingClientRect(),
+                      {
+                        category: 'emails',
+                        type: 'email',
+                        label: 'Email Handle',
+                        masked: maskDetectedValue(attrEmail, 'emails')
+                      },
+                      posCtx
+                    );
+                  }
+                }
+              }
+            }
           }
         }
 

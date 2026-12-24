@@ -330,6 +330,47 @@ test('12. scanTextForPii executes in <5ms, resolves overlaps, and respects categ
   assert.equal(secretsOnly[0].type, 'stripe_key');
 });
 
+test('13b. Webmail handle chips (Gmail span[email]) are redacted, generic role mailboxes are not', () => {
+  const makeChip = (email, text, top) => ({
+    nodeType: 1,
+    tagName: 'SPAN',
+    textContent: text,
+    childNodes: [],
+    getAttribute: (n) => (n === 'email' ? email : null),
+    getBoundingClientRect: () => ({ left: 100, top, width: 90, height: 18 })
+  });
+  const personal = makeChip('jane.doe@example.org', 'jane.doe', 40);
+  const generic = makeChip('info@example.org', 'info', 70);
+  const unrelated = makeChip('jane.doe@example.org', 'Marketing Team', 100);
+  const rootEl = { nodeType: 1, tagName: 'HTML', childNodes: [personal, generic, unrelated] };
+  const mockDoc = {
+    nodeType: 9,
+    documentElement: rootEl,
+    defaultView: {
+      scrollX: 0,
+      scrollY: 0,
+      innerHeight: 800,
+      getComputedStyle: () => ({ display: 'block', visibility: 'visible', opacity: '1', position: 'static' })
+    },
+    createRange: () => null
+  };
+  const scan = scanDomForPiiRects(mockDoc);
+  assert.equal(scan.items.length, 1);
+  assert.equal(scan.items[0].type, 'email');
+  assert.equal(scan.items[0].label, 'Email Handle');
+  assert.equal(scan.items[0].vpY, 40);
+});
+
+test('13c. Default capture shortcuts avoid Chrome tab-group and Windows Alt+Shift language-switch conflicts', () => {
+  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
+  for (const cmd of Object.values(manifest.commands)) {
+    assert.ok(!/^Alt\+Shift/i.test(cmd.suggested_key.default), `Windows default must not use Alt+Shift: ${cmd.suggested_key.default}`);
+  }
+  const captureSrc = fs.readFileSync(path.join(ROOT, 'content', 'capture.js'), 'utf8');
+  assert.ok(captureSrc.includes('collectOccludingInnerScrollOverlays'), 'Inner-scroll overlay (Gmail reply bar) detector required');
+  assert.ok(captureSrc.includes('scrollbar-width: none'), 'Scrollbars must be hidden during capture');
+});
+
 test('13. scanDomForPiiRects walks Light DOM + open Shadow DOM + password inputs and maps canvas boxes', () => {
   // Construct a lightweight spec-compliant mock DOM tree verifying Range.getClientRects() + ShadowRoot
   const textNodeLight = {

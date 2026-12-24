@@ -9,6 +9,7 @@ import {
 import { checkCapturableUrl, formatBytes } from '../lib/utils.js';
 
 const btnFull = document.getElementById('btnFull');
+const kbdFull = document.getElementById('kbdFull');
 const fullBtnSub = document.getElementById('fullBtnSub');
 const btnVisible = document.getElementById('btnVisible');
 const btnArea = document.getElementById('btnArea');
@@ -16,6 +17,7 @@ const btnElement = document.getElementById('btnElement');
 const btnScreenSnap = document.getElementById('btnScreenSnap');
 const btnFileScrubber = document.getElementById('btnFileScrubber');
 const btnHistory = document.getElementById('btnHistory');
+const btnShortcuts = document.getElementById('btnShortcuts');
 const btnOptions = document.getElementById('btnOptions');
 const btnTheme = document.getElementById('btnTheme');
 
@@ -139,6 +141,22 @@ async function init() {
   } catch {
     storageInfo.textContent = 'Offline ready';
   }
+
+  try {
+    if (typeof chrome !== 'undefined' && chrome.commands?.getAll) {
+      const cmds = await chrome.commands.getAll();
+      const fullCmd = Array.isArray(cmds) ? cmds.find((c) => c.name === 'capture-full-page') : null;
+      const visCmd = Array.isArray(cmds) ? cmds.find((c) => c.name === 'capture-visible') : null;
+      if (kbdFull && fullCmd?.shortcut) {
+        kbdFull.textContent = fullCmd.shortcut;
+      }
+      if (btnVisible && visCmd?.shortcut) {
+        btnVisible.title = `Capture and auto-redact visible viewport (${visCmd.shortcut})`;
+      }
+    }
+  } catch {
+    // Ignore shortcut lookup failure
+  }
 }
 
 async function triggerCapture(mode) {
@@ -229,6 +247,17 @@ if (typeof chrome !== 'undefined' && chrome.storage?.onChanged) {
     if (area === 'local') {
       loadSettings().then((s) => applyTheme(resolveStudioTheme(s.studioTheme)));
     }
+  });
+}
+
+if (btnShortcuts) {
+  btnShortcuts.addEventListener('click', () => {
+    const isFirefox = typeof navigator !== 'undefined' && /Firefox\//i.test(navigator.userAgent || '');
+    const targetUrl = isFirefox ? 'about:addons' : 'chrome://extensions/shortcuts';
+    chrome.tabs.create({ url: targetUrl }).catch(() => {
+      chrome.runtime.openOptionsPage?.();
+    });
+    window.close();
   });
 }
 

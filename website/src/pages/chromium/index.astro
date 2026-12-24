@@ -91,7 +91,7 @@ const articleSchema = {
           Download the verifiable release archive from GitHub Releases or clone the MIT monorepo directly so you can audit every readable JavaScript module locally before loading it into your browser profile.
         </p>
         <ol style="color: var(--text-secondary); font-size: 1rem; padding-left: 1.25rem; line-height: 1.65;">
-          <li>Download and extract <code>domscrub-chromium-v1.0.1.zip</code> (or clone the repository and locate the <code>extension/</code> folder).</li>
+          <li>Download and extract <code>domscrub-chromium-v1.0.2.zip</code> (or clone the repository and locate the <code>extension/</code> folder).</li>
           <li>Navigate to <code>chrome://extensions</code> in your address bar.</li>
           <li>Enable the <strong>Developer mode</strong> switch in the top-right corner.</li>
           <li>Click <strong>Load unpacked</strong> and select the extracted archive directory (or <code>extension/</code> when loading from Git).</li>
@@ -115,7 +115,10 @@ const articleSchema = {
         <div class="card-meta-line"><span>Standard Chromium Browsers</span></div>
         <h3>Google Chrome, Brave, Microsoft Edge &amp; Vivaldi</h3>
         <p>
-          Brave, Chrome, Edge, and Vivaldi install DOMScrub either in one click from the Chrome Web Store or via unpacked Developer Mode from our GitHub release archive. Because DOMScrub avoids <code>&lt;all_urls&gt;</code>, the browser grants page access strictly when you click the toolbar icon.
+          Brave, Chrome, Edge, and Vivaldi install DOMScrub in one click from the official Chrome Web Store or via unpacked Developer Mode from our GitHub release archive. Because DOMScrub avoids <code>&lt;all_urls&gt;</code>, the browser grants page access strictly when you click the toolbar icon or press <code>Ctrl+Shift+9</code> (you can also remap Full-Page Capture to <code>Ctrl+Shift+S</code> anytime at <code>chrome://extensions/shortcuts</code>).
+        </p>
+        <p style="margin-top: 0.85rem;">
+          <a href="https://chromewebstore.google.com/detail/ilgbdeeccnhphhoecbmahgcfliopmjfa" class="btn btn-primary btn-sm" rel="noopener noreferrer">Install from Chrome Web Store</a>
         </p>
       </article>
 

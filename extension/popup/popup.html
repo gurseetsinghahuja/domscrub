@@ -45,11 +45,11 @@
             <strong>Capture Full Page</strong>
             <small id="fullBtnSub">Scrolls, stitches &amp; auto-redacts PII</small>
           </span>
-          <kbd class="kbd">Alt+Shift+P</kbd>
+          <kbd id="kbdFull" class="kbd">Ctrl+Shift+9</kbd>
         </button>
 
         <div class="mode-grid">
-          <button id="btnVisible" class="btn-tile" type="button" title="Capture and auto-redact visible viewport (Alt+Shift+V)">
+          <button id="btnVisible" class="btn-tile" type="button" title="Capture and auto-redact visible viewport (Ctrl+Shift+8)">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <rect x="3" y="4" width="18" height="14" rx="2"/>
               <line x1="8" y1="21" x2="16" y2="21"/>
@@ -146,6 +146,16 @@
               <polyline points="12 7 12 12 15.5 14"/>
             </svg>
             <span>History <span id="historyCount" class="count-pill">0</span></span>
+          </button>
+          <button id="btnShortcuts" class="btn-ghost btn-icon-only" type="button" title="Customize keyboard shortcuts (e.g. set Ctrl+Shift+S)" aria-label="Customize keyboard shortcuts">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="5" width="20" height="14" rx="2"/>
+              <line x1="6" y1="9" x2="6.01" y2="9"/>
+              <line x1="10" y1="9" x2="10.01" y2="9"/>
+              <line x1="14" y1="9" x2="14.01" y2="9"/>
+              <line x1="18" y1="9" x2="18.01" y2="9"/>
+              <line x1="7" y1="15" x2="17" y2="15"/>
+            </svg>
           </button>
           <button id="btnOptions" class="btn-ghost btn-icon-only" type="button" title="DOMScrub Options (PII Rules, Format, Subfolder, Smart PDF)" aria-label="DOMScrub Options">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

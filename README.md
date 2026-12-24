@@ -2,7 +2,7 @@
 
 **Zero-OCR offline PII and secret DOM redactor, smart whitespace-paginated PDF 1.4 engine, CI `.har` and EXIF GPS leak guard, and `connect-src 'none'` Manifest V3 extension for Chrome, Pure Chromium, Brave, Edge, and Firefox.**
 
-Website & Offline Browser Tools: **[domscrub.com](https://domscrub.com)** | License: **[MIT](./LICENSE)** | Runtime Dependencies: **0**
+Website & Offline Browser Tools: **[domscrub.com](https://domscrub.com)** | Chrome Web Store: **[Add to Chrome](https://chromewebstore.google.com/detail/ilgbdeeccnhphhoecbmahgcfliopmjfa)** | License: **[MIT](./LICENSE)** | Runtime Dependencies: **0**
 
 Every day, developers, students, and support engineers paste screenshots, `.har` network recordings, and camera photos into ChatGPT, Claude, Gemini, Slack, and public GitHub Issues. Standard screenshot tools rasterize national IDs, IBANs, session cookies, and API keys directly into pixels, while standard HTML-to-PDF libraries slice lines of text horizontally across page breaks.
 
@@ -15,7 +15,7 @@ DOMScrub solves this before pixels leave your machine. Instead of running slow, 
 | **1. Core SDK & CLI** | [`domscrub`](https://www.npmjs.com/package/domscrub) | `packages/domscrub` | `0` | Sub-5ms DOM PII coordinate scanner, mathematical country ID validators, RGBA pixelate/blackout engine, `.har` scrubber, lossless EXIF GPS stripper, and Playwright `safeScreenshot()`. |
 | **2. Smart PDF Engine** | [`smart-canvas-pdf`](https://www.npmjs.com/package/smart-canvas-pdf) | `packages/smart-canvas-pdf` | `0` | Spec-compliant binary `%PDF-1.4` generator with horizontal pixel-row luminance variance whitespace pagination so A4 and Letter breaks never cut text lines in half. |
 | **3. GitHub Action** | `gurseetsinghahuja/domscrub@v1` | `action.yml` + `action/` | `0` | Node 20 pull-request scanner blocking unsanitized `.har` cookies/tokens, embedded binary EXIF `GPSInfo` (`0x8825`) image tags, and leaked live API keys. |
-| **4. Browser Extension & Web Suite** | MV3 Extension + [`domscrub.com`](https://domscrub.com) | `extension/` + `website/` | `0` | 100% offline full-page capture, auto-PII redaction studio, smart PDF export, and in-browser [`/har-scrubber/`](https://domscrub.com/har-scrubber/), [`/exif-stripper/`](https://domscrub.com/exif-stripper/), and [`/playground/`](https://domscrub.com/playground/) tools. |
+| **4. Browser Extension & Web Suite** | [Chrome Web Store](https://chromewebstore.google.com/detail/ilgbdeeccnhphhoecbmahgcfliopmjfa) + [`domscrub.com`](https://domscrub.com) | `extension/` + `website/` | `0` | 100% offline full-page capture, auto-PII redaction studio, smart PDF export, and in-browser [`/har-scrubber/`](https://domscrub.com/har-scrubber/), [`/exif-stripper/`](https://domscrub.com/exif-stripper/), and [`/playground/`](https://domscrub.com/playground/) tools. |
 
 ## Quick Start
 
@@ -125,9 +125,13 @@ DOMScrub is engineered for universal, zero-telemetry compatibility:
 
 * **Strict Content Security Policy**: `connect-src 'none'; object-src 'none'` prevents outbound network requests at the browser engine level.
 * **Narrow Permissions**: Uses only `activeTab`, `scripting`, `storage`, `unlimitedStorage`, and `downloads`.
-* **Auto-Scrub Studio**: Captures full pages, visible viewports, custom regions, or specific DOM elements and opens the local Studio Editor with detected IBANs, national IDs, emails, password inputs, and API keys pre-masked for 1-click review before copying to ChatGPT, Claude, or GitHub.
+* **Auto-Scrub Studio**: Captures full pages (`Ctrl+Shift+9`, or customize to `Ctrl+Shift+S` at `chrome://extensions/shortcuts`), visible viewports (`Ctrl+Shift+8`), custom regions, or specific DOM elements and opens the local Studio Editor with detected IBANs, national IDs, emails, password inputs, and API keys pre-masked for 1-click review before copying to ChatGPT, Claude, or GitHub.
 
-To load locally from source:
+**1-click install (Chrome, Brave, Edge, Vivaldi, Opera, Arc):**
+
+* Install directly from the **[Chrome Web Store](https://chromewebstore.google.com/detail/ilgbdeeccnhphhoecbmahgcfliopmjfa)**.
+
+**Load locally from source (Pure Chromium & Ungoogled-Chromium):**
 
 1. Open `chrome://extensions` (works identically in Chrome, Pure Chromium, Ungoogled-Chromium, Brave, Edge, and Vivaldi).
 2. Enable **Developer mode** and click **Load unpacked**.

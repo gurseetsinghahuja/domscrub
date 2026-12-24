@@ -241,10 +241,28 @@ async function captureScrollableRange(tab, options) {
 
   try {
     const frames = [];
+    const mergedPiiItems = Array.isArray(prep.piiItems) ? [...prep.piiItems] : [];
+    const seenPiiKeys = new Set(
+      mergedPiiItems.map(
+        (it) => `${it.type}|${Math.round((it.docX || 0) / 4)}|${Math.round((it.docY || 0) / 4)}`
+      )
+    );
+    const appendIncrementalPii = (list) => {
+      if (!Array.isArray(list) || list.length === 0) return;
+      for (const it of list) {
+        if (it.fixedZone) continue;
+        const key = `${it.type}|${Math.round((it.docX || 0) / 4)}|${Math.round((it.docY || 0) / 4)}`;
+        if (!seenPiiKeys.has(key)) {
+          seenPiiKeys.add(key);
+          mergedPiiItems.push(it);
+        }
+      }
+    };
 
     if (prep.innerScroll) {
       const { rect, scrollHeight } = prep.innerScroll;
-      const estTotal = Math.max(1, Math.ceil(scrollHeight / Math.max(80, rect.height)));
+      let dynamicScrollHeight = scrollHeight;
+      let maxCoveredInnerY = 0;
       let nextY = 0;
       let lastActualY = -1;
       let frameIdx = 0;
@@ -254,6 +272,8 @@ async function captureScrollableRange(tab, options) {
         if (!(await isTabStillActive(tab.id, tab.windowId))) {
           throw new Error('Capture stopped because the tab was switched or closed.');
         }
+
+        const estTotal = Math.max(1, Math.ceil(dynamicScrollHeight / Math.max(80, rect.height)));
 
         if (frameIdx > 0) {
           chrome.tabs
@@ -268,7 +288,7 @@ async function captureScrollableRange(tab, options) {
         }
 
         const isFirst = frameIdx === 0;
-        const isLast = nextY + rect.height >= scrollHeight - 1;
+        const isLast = nextY + rect.height >= dynamicScrollHeight - 2;
         await setBadge(`${frameIdx + 1}/${Math.max(estTotal, frameIdx + 1)}`);
 
         const stepRes = await chrome.tabs.sendMessage(tab.id, {
@@ -281,6 +301,11 @@ async function captureScrollableRange(tab, options) {
           total: Math.max(estTotal, frameIdx + 1)
         });
         if (stepRes?.cancelled) return { cancelled: true };
+
+        if (stepRes?.innerScrollHeight && stepRes.innerScrollHeight > dynamicScrollHeight) {
+          dynamicScrollHeight = Math.min(stepRes.innerScrollHeight, scrollHeight + rect.height * 10);
+        }
+        appendIncrementalPii(stepRes?.piiItems);
 
         if (frameIdx > 0 && Math.abs(stepRes.scrollY - lastActualY) < 2) {
           break;
@@ -305,22 +330,31 @@ async function captureScrollableRange(tab, options) {
         frameIdx++;
 
         const covered = capturedY + rect.height;
-        if (covered >= scrollHeight - 1) break;
+        maxCoveredInnerY = Math.max(maxCoveredInnerY, covered);
+        if (covered >= dynamicScrollHeight - 1) break;
         nextY = covered;
       }
+
+      const finalInnerScroll = {
+        ...prep.innerScroll,
+        scrollHeight: Math.max(
+          rect.height,
+          Math.min(dynamicScrollHeight, maxCoveredInnerY || dynamicScrollHeight)
+        )
+      };
 
       const stitched = await stitchFrames(frames, {
         totalWidth: prep.totalWidth,
         totalHeight: prep.totalHeight,
-        innerScroll: prep.innerScroll
+        innerScroll: finalInnerScroll
       });
       return {
         ok: true,
         stitched,
         frameCount: frames.length,
         clientHeight: prep.clientHeight,
-        innerScroll: prep.innerScroll,
-        piiItems: prep.piiItems || [],
+        innerScroll: finalInnerScroll,
+        piiItems: mergedPiiItems,
         piiElapsedMs: prep.piiElapsedMs || 0
       };
     }
@@ -391,6 +425,7 @@ async function captureScrollableRange(tab, options) {
         });
 
         if (stepRes?.cancelled) return { cancelled: true };
+        appendIncrementalPii(stepRes?.piiItems);
 
         if (rowIdx > 0 && Math.abs(stepRes.scrollY - lastActualY) < 2) {
           break;
@@ -443,7 +478,7 @@ async function captureScrollableRange(tab, options) {
       frameCount: frames.length,
       clientHeight: prep.clientHeight,
       innerScroll: null,
-      piiItems: prep.piiItems || [],
+      piiItems: mergedPiiItems,
       piiElapsedMs: prep.piiElapsedMs || 0
     };
   } finally {

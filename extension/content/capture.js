@@ -147,9 +147,30 @@
     };
   }
 
+  function measureInnerScrollMeta(el) {
+    const dims = getDocDimensions();
+    const vw = dims.clientWidth;
+    const vh = dims.clientHeight;
+    const rect = el.getBoundingClientRect();
+    const x = Math.max(0, Math.round(rect.left));
+    const y = Math.max(0, Math.round(rect.top));
+    const right = Math.min(vw, Math.round(rect.right));
+    const bottom = Math.min(vh, Math.round(rect.bottom));
+    return {
+      rect: {
+        x,
+        y,
+        width: Math.max(1, right - x),
+        height: Math.max(1, bottom - y)
+      },
+      scrollHeight: el.scrollHeight,
+      clientHeight: el.clientHeight
+    };
+  }
+
   /**
    * Detect a dominant inner scrollable pane when the main window itself does not scroll
-   * (common in React/Next.js dashboards and full-height admin apps).
+   * (common in Gmail, Outlook Web, Slack, Notion, Linear, and React/Next.js dashboards).
    */
   function detectInnerScrollContainer() {
     const dims = getDocDimensions();
@@ -159,110 +180,230 @@
 
     const vw = dims.clientWidth;
     const vh = dims.clientHeight;
-    let bestEl = null;
-    let bestArea = 0;
+    const candidates = [];
 
-    const all = document.querySelectorAll('*');
-    for (let i = 0; i < all.length; i++) {
-      const el = all[i];
-      if (el === document.documentElement || el === document.body || isOwnElement(el)) continue;
-      if (el.scrollHeight <= el.clientHeight + 48) continue;
+    walkAllElements(document.documentElement, (el) => {
+      if (el === document.documentElement || el === document.body) return;
+      const scrollDelta = el.scrollHeight - el.clientHeight;
+      if (scrollDelta <= 48) return;
 
       const style = window.getComputedStyle(el);
       const ovY = style.overflowY;
-      if (ovY !== 'auto' && ovY !== 'scroll' && ovY !== 'overlay') continue;
-      if (style.display === 'none' || style.visibility === 'hidden') continue;
+      if (ovY !== 'auto' && ovY !== 'scroll' && ovY !== 'overlay') return;
+      if (style.display === 'none' || style.visibility === 'hidden') return;
 
       const rect = el.getBoundingClientRect();
-      if (rect.width < vw * 0.38 || rect.height < vh * 0.35) continue;
-      if (rect.right <= 0 || rect.bottom <= 0 || rect.left >= vw || rect.top >= vh) continue;
+      if (rect.width < vw * 0.35 || rect.height < vh * 0.30) return;
+      if (rect.right <= 0 || rect.bottom <= 0 || rect.left >= vw || rect.top >= vh) return;
 
-      const area = rect.width * rect.height;
-      if (area > bestArea) {
-        bestArea = area;
-        bestEl = el;
+      const visW = Math.min(vw, rect.right) - Math.max(0, rect.left);
+      const visH = Math.min(vh, rect.bottom) - Math.max(0, rect.top);
+      if (visW < vw * 0.32 || visH < vh * 0.28) return;
+
+      const area = visW * visH;
+      const depthWeight = Math.min(8, Math.log2(2 + scrollDelta / Math.max(100, visH)));
+      candidates.push({ el, rect, area, scrollDelta, score: area * depthWeight });
+    });
+
+    if (candidates.length === 0) return null;
+
+    candidates.sort((a, b) => b.score - a.score);
+    let chosen = candidates[0];
+
+    // If a child scroller inside chosen covers >=55% of its area and scrolls significantly deeper, prefer the inner pane
+    for (let i = 1; i < candidates.length; i++) {
+      const c = candidates[i];
+      if (
+        chosen.el.contains(c.el) &&
+        c.area >= chosen.area * 0.55 &&
+        c.scrollDelta > chosen.scrollDelta * 1.4
+      ) {
+        chosen = c;
       }
     }
 
-    if (!bestEl) return null;
-    const rect = bestEl.getBoundingClientRect();
+    const bestEl = chosen.el;
+    const origRect = bestEl.getBoundingClientRect();
+    let clampedOverhang = false;
+    const origMaxHeight = bestEl.style.getPropertyValue('max-height');
+    const origMaxHeightPrio = bestEl.style.getPropertyPriority('max-height');
+    const origBoxSizing = bestEl.style.getPropertyValue('box-sizing');
+    const origBoxSizingPrio = bestEl.style.getPropertyPriority('box-sizing');
+
+    if (origRect.bottom > vh + 4 && origRect.top >= 0 && origRect.top < vh * 0.5) {
+      const fitH = Math.max(120, Math.floor(vh - Math.max(0, origRect.top)));
+      bestEl.style.setProperty('max-height', `${fitH}px`, 'important');
+      bestEl.style.setProperty('box-sizing', 'border-box', 'important');
+      clampedOverhang = true;
+    }
+
     return {
       element: bestEl,
       origScrollTop: bestEl.scrollTop,
       origScrollLeft: bestEl.scrollLeft,
-      meta: {
-        rect: {
-          x: Math.max(0, Math.round(rect.left)),
-          y: Math.max(0, Math.round(rect.top)),
-          width: Math.round(Math.min(rect.width, vw - Math.max(0, rect.left))),
-          height: Math.round(Math.min(rect.height, vh - Math.max(0, rect.top)))
-        },
-        scrollHeight: bestEl.scrollHeight,
-        clientHeight: bestEl.clientHeight
-      }
+      clampedOverhang,
+      origMaxHeight,
+      origMaxHeightPrio,
+      origBoxSizing,
+      origBoxSizingPrio,
+      meta: measureInnerScrollMeta(bestEl)
     };
   }
 
-  function collectFixedAndStickyElements() {
+  function pushFixedRecord(items, seenSet, el, kind, zone, pos) {
+    if (!el || seenSet.has(el)) return;
+    seenSet.add(el);
+    items.push({
+      el,
+      pos,
+      kind,
+      zone,
+      origPosition: el.style.getPropertyValue('position'),
+      origPositionPrio: el.style.getPropertyPriority('position'),
+      origTop: el.style.getPropertyValue('top'),
+      origTopPrio: el.style.getPropertyPriority('top'),
+      origRight: el.style.getPropertyValue('right'),
+      origRightPrio: el.style.getPropertyPriority('right'),
+      origBottom: el.style.getPropertyValue('bottom'),
+      origBottomPrio: el.style.getPropertyPriority('bottom'),
+      origLeft: el.style.getPropertyValue('left'),
+      origLeftPrio: el.style.getPropertyPriority('left'),
+      origVisibility: el.style.getPropertyValue('visibility'),
+      origVisibilityPrio: el.style.getPropertyPriority('visibility'),
+      origTransition: el.style.getPropertyValue('transition'),
+      origTransitionPrio: el.style.getPropertyPriority('transition'),
+      modified: false
+    });
+  }
+
+  function collectFixedAndStickyElements(innerScrollEl = null) {
     const vh = window.innerHeight;
     const vw = window.innerWidth;
     const items = [];
+    const seen = new Set();
+    const ir = innerScrollEl ? innerScrollEl.getBoundingClientRect() : null;
 
     walkAllElements(document.documentElement, (el) => {
       if (el === document.documentElement || el === document.body) return;
+      if (innerScrollEl && (el === innerScrollEl || el.contains(innerScrollEl))) return;
+
       const style = window.getComputedStyle(el);
       const pos = style.position;
-      if (pos !== 'fixed' && pos !== 'sticky') return;
       if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0) {
         return;
       }
 
-      const rect = el.getBoundingClientRect();
-      if (rect.width <= 0 || rect.height <= 0) return;
-      if (rect.width >= vw * 0.96 && rect.height >= vh * 0.94) return;
-
-      let kind = 'fixed';
-      let zone = 'other';
-
       if (pos === 'sticky') {
-        kind = 'sticky';
-        zone = 'sticky';
-      } else {
+        const rect = el.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+        if (!innerScrollEl || innerScrollEl.contains(el)) {
+          pushFixedRecord(items, seen, el, 'sticky', 'sticky', pos);
+        }
+        return;
+      }
+
+      if (!innerScrollEl) {
+        if (pos !== 'fixed') return;
+        const rect = el.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+        if (rect.width >= vw * 0.96 && rect.height >= vh * 0.94) return;
+
+        let zone = 'top';
         if (rect.top < vh * 0.42 && rect.height < vh * 0.48) {
           zone = 'top';
         } else if (rect.bottom > vh * 0.58 && rect.height < vh * 0.45 && rect.top >= vh * 0.42) {
           zone = 'bottom';
         } else if (rect.height >= vh * 0.48 && rect.width < vw * 0.48) {
           zone = 'side';
-        } else {
-          zone = 'top';
         }
+        pushFixedRecord(items, seen, el, 'fixed', zone, pos);
+        return;
       }
 
-      items.push({
-        el,
-        pos,
-        kind,
-        zone,
-        origPosition: el.style.getPropertyValue('position'),
-        origPositionPrio: el.style.getPropertyPriority('position'),
-        origTop: el.style.getPropertyValue('top'),
-        origTopPrio: el.style.getPropertyPriority('top'),
-        origRight: el.style.getPropertyValue('right'),
-        origRightPrio: el.style.getPropertyPriority('right'),
-        origBottom: el.style.getPropertyValue('bottom'),
-        origBottomPrio: el.style.getPropertyPriority('bottom'),
-        origLeft: el.style.getPropertyValue('left'),
-        origLeftPrio: el.style.getPropertyPriority('left'),
-        origVisibility: el.style.getPropertyValue('visibility'),
-        origVisibilityPrio: el.style.getPropertyPriority('visibility'),
-        origTransition: el.style.getPropertyValue('transition'),
-        origTransitionPrio: el.style.getPropertyPriority('transition'),
-        modified: false
-      });
+      // Inner-scroll mode: catch fixed or absolute overlays positioned outside innerScrollEl that occlude ir
+      if ((pos === 'fixed' || pos === 'absolute') && !innerScrollEl.contains(el) && ir) {
+        const rect = el.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+        const overlapW = Math.min(rect.right, ir.right) - Math.max(rect.left, ir.left);
+        const overlapH = Math.min(rect.bottom, ir.bottom) - Math.max(rect.top, ir.top);
+        if (overlapW <= 8 || overlapH <= 8) return;
+        if (rect.width >= ir.width * 0.95 && rect.height >= ir.height * 0.90) return;
+        if (rect.height >= ir.height * 0.52) return;
+
+        const centerY = (rect.top + rect.bottom) / 2;
+        const zone = centerY >= ir.top + ir.height * 0.5 ? 'bottom' : 'top';
+        pushFixedRecord(items, seen, el, 'fixed', zone, pos);
+      }
     });
 
     return items;
+  }
+
+  /**
+   * Detect non-scrolling CSS Grid / Flexbox overlays (such as Gmail's docked Quick Reply bar)
+   * painted in front of innerScrollEl's top or bottom edge even when their CSS position is relative/static.
+   */
+  function collectOccludingInnerScrollOverlays(innerScrollEl, items) {
+    if (!innerScrollEl || typeof document.elementsFromPoint !== 'function') return;
+    const ir = innerScrollEl.getBoundingClientRect();
+    if (ir.width < 80 || ir.height < 120) return;
+
+    const seen = new Set(items.map((it) => it.el));
+    const sampleXs = [
+      Math.round(ir.left + ir.width * 0.25),
+      Math.round(ir.left + ir.width * 0.5),
+      Math.round(ir.left + ir.width * 0.75)
+    ];
+    const sampleYs = [
+      Math.round(ir.top + 12),
+      Math.round(ir.top + 30),
+      Math.round(ir.bottom - 14),
+      Math.round(ir.bottom - 34)
+    ];
+
+    for (const y of sampleYs) {
+      if (y <= ir.top + 2 || y >= ir.bottom - 2 || y < 0 || y >= window.innerHeight) continue;
+      for (const x of sampleXs) {
+        if (x <= ir.left + 2 || x >= ir.right - 2 || x < 0 || x >= window.innerWidth) continue;
+        let stack;
+        try {
+          stack = document.elementsFromPoint(x, y);
+        } catch {
+          continue;
+        }
+        if (!Array.isArray(stack) || stack.length < 2) continue;
+
+        const scrollerIdx = stack.findIndex((el) => el === innerScrollEl || innerScrollEl.contains(el));
+        if (scrollerIdx <= 0) continue;
+
+        for (let k = 0; k < scrollerIdx; k++) {
+          const hit = stack[k];
+          if (!hit || hit.nodeType !== 1 || isOwnElement(hit)) continue;
+          if (innerScrollEl.contains(hit) || hit.contains(innerScrollEl)) continue;
+
+          // Walk up to the highest overlay bar container that still sits outside innerScrollEl
+          let rootOv = hit;
+          while (
+            rootOv.parentElement &&
+            rootOv.parentElement !== document.body &&
+            rootOv.parentElement !== document.documentElement &&
+            !rootOv.parentElement.contains(innerScrollEl) &&
+            !innerScrollEl.contains(rootOv.parentElement)
+          ) {
+            const pr = rootOv.parentElement.getBoundingClientRect();
+            if (pr.height >= ir.height * 0.48 || pr.height <= 0) break;
+            rootOv = rootOv.parentElement;
+          }
+
+          const ovRect = rootOv.getBoundingClientRect();
+          if (ovRect.height <= 0 || ovRect.height >= ir.height * 0.48) continue;
+          const centerY = (ovRect.top + ovRect.bottom) / 2;
+          const zone = centerY >= ir.top + ir.height * 0.5 ? 'bottom' : 'top';
+          const pos = window.getComputedStyle(rootOv).position;
+          pushFixedRecord(items, seen, rootOv, 'fixed', zone, pos);
+        }
+      }
+    }
   }
 
   function neutralizeStickyItems(items, hideFixedAfterFirst) {
@@ -869,6 +1010,7 @@
   /* ======================== Full-Page Capture Session ======================== */
 
   function cleanupSession() {
+    document.documentElement?.removeAttribute('data-domscrub-capturing');
     if (!session) {
       removeProgressPill();
       const leftover = document.getElementById(STYLE_ID);
@@ -895,6 +1037,21 @@
       }
     }
 
+    if (s.innerScroll && s.innerScroll.element && s.innerScroll.clampedOverhang) {
+      restoreProp(
+        s.innerScroll.element,
+        'max-height',
+        s.innerScroll.origMaxHeight,
+        s.innerScroll.origMaxHeightPrio
+      );
+      restoreProp(
+        s.innerScroll.element,
+        'box-sizing',
+        s.innerScroll.origBoxSizing,
+        s.innerScroll.origBoxSizingPrio
+      );
+    }
+
     const styleEl = document.getElementById(STYLE_ID);
     if (styleEl) styleEl.remove();
 
@@ -917,12 +1074,23 @@
     const styleEl = markOwnElement(document.createElement('style'));
     styleEl.id = STYLE_ID;
     styleEl.textContent = `
-      *, *::before, *::after {
+      html[data-domscrub-capturing],
+      html[data-domscrub-capturing] *,
+      html[data-domscrub-capturing] *::before,
+      html[data-domscrub-capturing] *::after {
         scroll-behavior: auto !important;
         scroll-snap-type: none !important;
         overflow-anchor: none !important;
+        scrollbar-width: none !important;
+      }
+      html[data-domscrub-capturing]::-webkit-scrollbar,
+      html[data-domscrub-capturing] *::-webkit-scrollbar {
+        display: none !important;
+        width: 0 !important;
+        height: 0 !important;
       }
     `;
+    document.documentElement.setAttribute('data-domscrub-capturing', '1');
     document.documentElement.appendChild(styleEl);
 
     const origScrollX = window.scrollX;
@@ -934,12 +1102,18 @@
     } else {
       window.scrollTo({ left: 0, top: 0, behavior: 'instant' });
     }
-    await waitFrames(3);
+    await waitFrames(2);
 
-    const fixedItems = innerScroll ? [] : collectFixedAndStickyElements();
+    const fixedItems = collectFixedAndStickyElements(innerScroll ? innerScroll.element : null);
     neutralizeStickyItems(fixedItems, hideFixedAfterFirst);
+    await waitFrames(2);
 
-    // Run <5ms pre-raster DOM PII & secret coordinate scan while page is settled at (0, 0)
+    if (innerScroll) {
+      collectOccludingInnerScrollOverlays(innerScroll.element, fixedItems);
+      innerScroll.meta = measureInnerScrollMeta(innerScroll.element);
+    }
+
+    // Run <5ms pre-raster DOM PII & secret coordinate scan after sticky bars & scrollbars settle at (0, 0)
     const piiScan = runPiiScan(piiCategories, innerScroll ? innerScroll.element : null);
     const dims = getDocDimensions();
 
@@ -951,6 +1125,7 @@
       origScrollX,
       origScrollY,
       hideFixedAfterFirst,
+      piiCategories,
       fixedItems,
       innerScroll,
       cancelled: false,
@@ -1000,12 +1175,6 @@
     const pct = Math.round((current / Math.max(1, total)) * 100);
     updateProgressPill(`Capturing ${current} of ${total}...`, pct, true);
 
-    applyFixedVisibility(session.fixedItems, {
-      isFirst,
-      isLast,
-      hideFixedAfterFirst: session.hideFixedAfterFirst
-    });
-
     const doScroll = () => {
       if (session.innerScroll && session.innerScroll.element) {
         session.innerScroll.element.scrollTo({ left: targetX, top: targetY, behavior: 'instant' });
@@ -1038,6 +1207,39 @@
       return { cancelled: true };
     }
 
+    // Determine exact live isLast after lazy images settle so bottom bars appear only on the true final slice
+    let actualIsLast = Boolean(isLast);
+    if (session.innerScroll && session.innerScroll.element) {
+      const el = session.innerScroll.element;
+      const maxScroll = Math.max(0, el.scrollHeight - el.clientHeight);
+      const visH = session.innerScroll.meta?.rect?.height || el.clientHeight;
+      actualIsLast = el.scrollTop >= maxScroll - 2 || el.scrollTop + visH >= el.scrollHeight - 2;
+    } else {
+      const curDims = getDocDimensions();
+      const maxWinScroll = Math.max(0, curDims.totalHeight - curDims.clientHeight);
+      if (window.scrollY >= maxWinScroll - 2) {
+        actualIsLast = true;
+      } else if (actualIsLast && window.scrollY + curDims.clientHeight < curDims.totalHeight - 4) {
+        actualIsLast = false;
+      }
+    }
+
+    applyFixedVisibility(session.fixedItems, {
+      isFirst,
+      isLast: actualIsLast,
+      hideFixedAfterFirst: session.hideFixedAfterFirst
+    });
+
+    // Incremental <3ms scan on scrolled frames catches lazy-mounted / virtualized messages in Gmail & SPAs
+    let framePiiItems = null;
+    if (!isFirst) {
+      const incScan = runPiiScan(
+        session.piiCategories,
+        session.innerScroll ? session.innerScroll.element : null
+      );
+      framePiiItems = incScan.items;
+    }
+
     updateProgressPill(null, null, false);
     await waitFrames(2);
 
@@ -1048,6 +1250,7 @@
       scrollX: finalPos.x,
       scrollY: finalPos.y,
       ...dims,
+      piiItems: framePiiItems,
       innerScrollHeight:
         session.innerScroll && session.innerScroll.element
           ? session.innerScroll.element.scrollHeight

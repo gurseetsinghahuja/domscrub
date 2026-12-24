@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "DOMScrub: Offline PII Redactor, Full Page Screenshot & PDF",
   "short_name": "DOMScrub",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "author": "Gurseet Singh",
   "homepage_url": "https://domscrub.com",
   "description": "Auto-blur IDs, IBANs, emails, and API keys offline. Capture full-page screenshots and smart page-break PDFs with zero tracking.",
@@ -37,15 +37,15 @@
   "commands": {
     "capture-full-page": {
       "suggested_key": {
-        "default": "Alt+Shift+P",
-        "mac": "Alt+Shift+P"
+        "default": "Ctrl+Shift+9",
+        "mac": "Command+Shift+9"
       },
       "description": "Capture and auto-redact full page screenshot"
     },
     "capture-visible": {
       "suggested_key": {
-        "default": "Alt+Shift+V",
-        "mac": "Alt+Shift+V"
+        "default": "Ctrl+Shift+8",
+        "mac": "Command+Shift+8"
       },
       "description": "Capture and auto-redact visible viewport"
     }

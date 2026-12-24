@@ -1,6 +1,6 @@
 {
   "name": "domscrub-extension",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "type": "module",
   "description": "DOMScrub offline PII redactor, full-page screenshot, HAR/EXIF sanitizer, and smart PDF MV3 browser extension.",
