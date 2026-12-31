@@ -15,9 +15,12 @@ export function isValidJpMyNumber(candidate) {
   return digits.charCodeAt(11) - 48 === (rem <= 1 ? 0 : 11 - rem);
 }
 
-// The boundaries keep it from matching inside a 13 to 19 digit card, a Unix
-// millisecond timestamp or the grouped digits of an IBAN.
-const MY_NUMBER_RE = /(?<![A-Za-z]{2}\d{2}[ -])(?<!\d[ -])(?<![A-Za-z0-9-])(\d{4}(?: \d{4} \d{4}|-\d{4}-\d{4}|\d{8}))(?![A-Za-z0-9-])(?![ -]\d)/g;
+// One in eleven 12-digit numbers passes the weighted MOD-11 check digit, and
+// order references or millisecond prefixes are often 12 ungrouped digits.
+// Ungrouped 12-digit strings therefore require a nearby MyNumber label, while
+// standard 4-4-4 grouped forms match directly. Boundaries prevent matching
+// inside a 13 to 19 digit card, a millisecond timestamp, or an IBAN.
+const MY_NUMBER_RE = /(?<![A-Za-z]{2}\d{2}[ -])(?<!\d[ -])(?<![A-Za-z0-9-])(\d{4} \d{4} \d{4}|\d{4}-\d{4}-\d{4}|(?<=(?:\bMy[ _-]?Number\b|\u30de\u30a4\u30ca\u30f3\u30d0\u30fc|\u500b\u4eba\u756a\u53f7)[^\d\n]{0,24})\d{12})(?![A-Za-z0-9-])(?![ -]\d)/gi;
 
 export const jpMyNumberValidator = Object.freeze({
   id: 'jp-mynumber',

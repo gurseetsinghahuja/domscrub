@@ -94,6 +94,11 @@ const SECRET_RULES = [
     filter: (val) => !val.endsWith('EXAMPLE')
   },
   {
+    id: 'google-api-key',
+    label: 'Google API Key',
+    regex: /\bAIza[0-9A-Za-z_-]{35}\b/g
+  },
+  {
     id: 'slack-token',
     label: 'Slack Live Token',
     regex: /\bxox[baprs]-[0-9]{10,}-[0-9A-Za-z-]{16,}\b/g
@@ -344,6 +349,28 @@ export function inspectHarContent(rawText, relPath = 'archive.har', { checkPii =
       { rawUrl: entry?.request?.url, label: 'request.url' },
       { rawUrl: entry?.response?.redirectURL, label: 'response.redirectURL' }
     ];
+
+    const urlHeaderNames = new Set([
+      ':path',
+      'location',
+      'content-location',
+      'referer',
+      'referrer',
+      'x-original-url',
+      'x-rewrite-url',
+      'x-forwarded-uri',
+      'x-original-uri'
+    ]);
+    for (const { label, obj } of phases) {
+      if (Array.isArray(obj?.headers)) {
+        for (const h of obj.headers) {
+          const hName = String(h?.name || '').trim();
+          if (urlHeaderNames.has(hName.toLowerCase()) && typeof h?.value === 'string' && h.value) {
+            urlTargets.push({ rawUrl: h.value, label: `${label}.headers[${hName}]` });
+          }
+        }
+      }
+    }
 
     for (const { rawUrl, label: urlLabel } of urlTargets) {
       if (typeof rawUrl !== 'string' || rawUrl.length === 0) continue;

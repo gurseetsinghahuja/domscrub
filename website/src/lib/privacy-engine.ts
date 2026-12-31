@@ -483,6 +483,12 @@ export function scanTextWithNearMisses(text: string, options: ScanOptions = {}):
       const spanEnd = m.index + m[0].length;
       if (overlapsClaimed(spanStart, spanEnd)) continue;
       const startsTwoToNine = /^[2-9]/.test(m[0]);
+      const isGroupedFourFourFour = /[ -]/.test(m[0]);
+      const hasMyNumberContext =
+        isGroupedFourFourFour ||
+        /(?:\bMy[ _-]?Number\b|\u30de\u30a4\u30ca\u30f3\u30d0\u30fc|\u500b\u4eba\u756a\u53f7)[^\d\n]{0,24}$/i.test(
+          text.slice(Math.max(0, spanStart - 40), spanStart)
+        );
       if (startsTwoToNine && allow('national-id', 'in-aadhaar') && verifyVerhoeffAadhaar(m[0])) {
         claimSpan(spanStart, spanEnd);
         rawMatches.push({
@@ -495,7 +501,7 @@ export function scanTextWithNearMisses(text: string, options: ScanOptions = {}):
           country: 'IN',
           checksumFormula: 'Verhoeff dihedral D5 checksum',
         });
-      } else if (allow('national-id', 'jp-mynumber') && verifyJpMyNumber(m[0])) {
+      } else if (allow('national-id', 'jp-mynumber') && hasMyNumberContext && verifyJpMyNumber(m[0])) {
         claimSpan(spanStart, spanEnd);
         rawMatches.push({
           start: spanStart,
@@ -513,9 +519,11 @@ export function scanTextWithNearMisses(text: string, options: ScanOptions = {}):
           value: m[0],
           id: 'in-aadhaar',
           label: '12-Digit Candidate',
-          reason: 'Failed Verhoeff dihedral D5 & weighted MOD-11 checksums',
+          reason: isGroupedFourFourFour
+            ? 'Failed Verhoeff dihedral D5 & weighted MOD-11 checksums'
+            : 'Failed Verhoeff dihedral D5 checksum (not an Indian Aadhaar)',
         });
-      } else if (!startsTwoToNine && allow('national-id', 'jp-mynumber') && /[ -]/.test(m[0])) {
+      } else if (!startsTwoToNine && allow('national-id', 'jp-mynumber') && isGroupedFourFourFour) {
         claimSpan(spanStart, spanEnd);
         nearMisses.push({
           value: m[0],
@@ -647,6 +655,12 @@ export function scanTextWithNearMisses(text: string, options: ScanOptions = {}):
         formula: 'AWS 20-char IAM key identifier',
       },
       {
+        re: /\bAIza[0-9A-Za-z_-]{35}\b/g,
+        id: 'google-api-key',
+        label: 'Google API Key',
+        formula: 'Google Cloud / Firebase 39-char API key prefix',
+      },
+      {
         re: /\bxox[baprs]-[0-9A-Za-z-]{16,96}\b/g,
         id: 'slack-token',
         label: 'Slack API Token',
@@ -773,7 +787,38 @@ const SENSITIVE_PARAMS = new Set([
   'aadhaar',
 ]);
 
-const URL_HEADERS = new Set(['location', 'content-location', 'referer', 'referrer']);
+const URL_HEADERS = new Set([
+  ':path',
+  'location',
+  'content-location',
+  'referer',
+  'referrer',
+  'x-original-url',
+  'x-rewrite-url',
+  'x-forwarded-uri',
+  'x-original-uri',
+  'x-invoke-path',
+  'x-invoke-query',
+]);
+
+const ENV_NON_SECRET_PREFIX_RE =
+  /^(?:max|min|num|count|total|enable|enabled|disable|disabled|use|allow|allowed|is|has|require|requires|enforce|validate|verify|check|log|show|hide|default)[_.-]/i;
+const ENV_NON_SECRET_SUFFIX_RE =
+  /(?:[_.-](?:count|counts|limit|limits|max|min|len|length|size|ttl|exp|expiry|expires|expires_in|age|timeout|interval|delay|enabled|disabled|required|optional|flag|bool|port|retries|retry|version|ver|alg|algorithm|type|mode|format|encoding|header|headers|field|param|name|names|label|url|uri|endpoint|host|domain|path|dir|directory|file|filename|status|state|scope|scopes|role|roles|hint))$/i;
+const ENV_SENSITIVE_SEGMENT_RE =
+  /(?:^|_)(?:secret|secrets|token|tokens|apikey|api_key|private_key|access_key|secret_key|signing_key|encryption_key|master_key|auth_key|service_role_key|service_key|client_secret|webhook_secret|jwt_secret|app_secret|session_secret|session_id|sid|password|passwd|pwd|passphrase|credential|credentials)(?:$|_)/;
+
+function isSensitiveEnvAssignmentKey(rawKey: string): boolean {
+  if (!rawKey) return false;
+  const trimmed = rawKey.trim();
+  if (!/^[A-Za-z_][A-Za-z0-9_.-]{1,96}$/.test(trimmed)) return false;
+  if (ENV_NON_SECRET_PREFIX_RE.test(trimmed) || ENV_NON_SECRET_SUFFIX_RE.test(trimmed)) return false;
+  const normalized = trimmed
+    .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
+    .toLowerCase()
+    .replace(/[.-]+/g, '_');
+  return ENV_SENSITIVE_SEGMENT_RE.test(normalized);
+}
 
 function safeDecodeUri(str: string): string {
   try {
@@ -827,6 +872,17 @@ export function scrubHarJsonString(
     findings: [],
   };
 
+  const knownSecrets = new Set<string>();
+  const recordKnownSecret = (rawVal: unknown) => {
+    if (typeof rawVal !== 'string') return;
+    const clean = rawVal.trim();
+    if (clean.length < 8 || clean.length > 4096 || /\[REDACTED/i.test(clean)) return;
+    if (/^(?:true|false|null|undefined|REDACTED|SCRUBBED|https?:\/\/[^/?#@]+$)$/i.test(clean)) return;
+    knownSecrets.add(clean);
+    const enc = encodeURIComponent(clean);
+    if (enc !== clean && enc.length >= 8) knownSecrets.add(enc);
+  };
+
   const pushFinding = (location: string, detail: string) => {
     if (stats.findings.length < 60) {
       stats.findings.push({ location, detail });
@@ -839,6 +895,25 @@ export function scrubHarJsonString(
       if (!h || typeof h.name !== 'string') continue;
       const lower = h.name.toLowerCase();
       if (SENSITIVE_HEADERS.has(lower)) {
+        if (typeof h.value === 'string' && h.value.trim()) {
+          if (lower === 'authorization' || lower === 'proxy-authorization') {
+            const parts = h.value.trim().split(/\s+/);
+            recordKnownSecret(parts.length > 1 ? parts.slice(1).join(' ') : h.value);
+          } else if (lower === 'cookie' || lower === 'set-cookie') {
+            for (const seg of h.value.split(';')) {
+              const eq = seg.indexOf('=');
+              if (eq > 0) {
+                const ckKey = seg.slice(0, eq).trim().toLowerCase();
+                const ckVal = seg.slice(eq + 1).trim();
+                if (!['path', 'domain', 'expires', 'max-age', 'samesite'].includes(ckKey)) {
+                  recordKnownSecret(ckVal);
+                }
+              }
+            }
+          } else {
+            recordKnownSecret(h.value);
+          }
+        }
         h.value = `[REDACTED_${lower.toUpperCase().replace(/[^A-Z0-9]/g, '_')}]`;
         stats.headersRedacted++;
         pushFinding(prefix, `Header '${h.name}' scrubbed`);
@@ -852,6 +927,9 @@ export function scrubHarJsonString(
         } else {
           const res = redactText(h.value);
           if (res.matches.length > 0) {
+            for (const m of res.matches) {
+              if (m.category === 'secret') recordKnownSecret(m.value);
+            }
             h.value = res.redacted;
             stats.headersRedacted += res.matches.length;
             pushFinding(prefix, `Header '${h.name}' contained ${res.matches[0].label}`);
@@ -865,6 +943,7 @@ export function scrubHarJsonString(
     if (!cfg.scrubCookies || !Array.isArray(cookies)) return;
     for (const c of cookies) {
       if (c && typeof c.value === 'string' && c.value.length > 0) {
+        recordKnownSecret(c.value);
         c.value = '[REDACTED_COOKIE]';
         stats.cookiesRedacted++;
         pushFinding(prefix, `Cookie '${c.name || 'unnamed'}' cleared`);
@@ -872,11 +951,64 @@ export function scrubHarJsonString(
     }
   };
 
+  const scrubEnvAndConfigLines = (text: string, prefix: string): string => {
+    if (!text || (!text.includes('=') && !text.includes(':'))) return text;
+    const lines = text.split(/(\r?\n)/);
+    let changed = false;
+    for (let i = 0; i < lines.length; i += 2) {
+      const line = lines[i];
+      if (!line || line.length > 8192) continue;
+      const eqMatch = /^(\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_.-]{1,96})\s*=\s*)(.+?)\s*$/.exec(line);
+      const yamlMatch =
+        !eqMatch && !/^\s*["'{[]/.test(line)
+          ? /^(\s*(?:-\s+)?([A-Za-z_][A-Za-z0-9_.-]{1,96})\s*:\s+)(.+?)\s*$/.exec(line)
+          : null;
+      const m = eqMatch || yamlMatch;
+      if (!m || !isSensitiveEnvAssignmentKey(m[2])) continue;
+
+      let rhs = m[3];
+      let commentSuffix = '';
+      const commentMatch = /^((?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^\s#"']+))(\s+#.*)$/.exec(rhs);
+      if (commentMatch) {
+        rhs = commentMatch[1];
+        commentSuffix = commentMatch[2];
+      }
+
+      let quote = '';
+      let inner = rhs.trim();
+      if (
+        (inner.startsWith('"') && inner.endsWith('"') && inner.length >= 2) ||
+        (inner.startsWith("'") && inner.endsWith("'") && inner.length >= 2)
+      ) {
+        quote = inner[0];
+        inner = inner.slice(1, -1);
+      }
+      const trimmedInner = inner.trim();
+      if (
+        trimmedInner.length < 6 ||
+        /\[REDACTED/i.test(trimmedInner) ||
+        /^(?:true|false|null|nil|none|undefined|yes|no|on|off|changeme|todo)$/i.test(trimmedInner) ||
+        /^[+-]?\d+(?:\.\d+)?$/.test(trimmedInner) ||
+        /^https?:\/\/[^/?#@\s]+\/?$/i.test(trimmedInner)
+      ) {
+        continue;
+      }
+
+      recordKnownSecret(trimmedInner);
+      stats.bodyMatchesRedacted++;
+      pushFinding(prefix, `Secret assignment '${m[2]}' scrubbed`);
+      lines[i] = `${m[1]}${quote}[REDACTED_SECRET_FIELD]${quote}${commentSuffix}`;
+      changed = true;
+    }
+    return changed ? lines.join('') : text;
+  };
+
   const scrubJsonFields = (text: string, prefix: string): string => {
     let working = text;
     const jsonSecretKeyRe =
       /("(?:access_token|refresh_token|id_token|auth_token|client_secret|password|passwd|pwd|secret|session_token|apiKey|api_key)"\s*:\s*)"((?:\\.|[^"\\])+)"/gi;
-    working = working.replace(jsonSecretKeyRe, (_full, keyPart) => {
+    working = working.replace(jsonSecretKeyRe, (_full, keyPart, secretVal) => {
+      recordKnownSecret(secretVal);
       stats.bodyMatchesRedacted++;
       pushFinding(prefix, 'JSON credential field scrubbed');
       return `${keyPart}"[REDACTED_SECRET_FIELD]"`;
@@ -885,10 +1017,11 @@ export function scrubHarJsonString(
     if (res.matches.length > 0) {
       stats.bodyMatchesRedacted += res.matches.length;
       for (const m of res.matches) {
+        if (m.category === 'secret') recordKnownSecret(m.value);
         pushFinding(prefix, `${m.label} (${m.checksumFormula})`);
       }
     }
-    return res.redacted;
+    return scrubEnvAndConfigLines(res.redacted, prefix);
   };
 
   const scrubFormEncodedText = (
@@ -902,7 +1035,8 @@ export function scrubHarJsonString(
     let changed = false;
     const outParams = new URLSearchParams();
     for (const [k, v] of entriesList) {
-      if (SENSITIVE_PARAMS.has(k.toLowerCase())) {
+      if (SENSITIVE_PARAMS.has(k.toLowerCase()) || isSensitiveEnvAssignmentKey(k)) {
+        recordKnownSecret(v);
         outParams.append(k, '[REDACTED_SECRET_FIELD]');
         changed = true;
         if (countAsQuery) stats.queryParamsRedacted++;
@@ -937,7 +1071,13 @@ export function scrubHarJsonString(
       if (nextJson !== trimmed) return { value: nextJson, changed: true };
     }
 
-    if (trimmed.includes('=') && !trimmed.startsWith('<') && /^[A-Za-z0-9_.-]+=/.test(trimmed)) {
+    if (
+      trimmed.includes('=') &&
+      !trimmed.includes('\n') &&
+      !trimmed.includes('\r') &&
+      !trimmed.startsWith('<') &&
+      /^[A-Za-z0-9_.-]+=/.test(trimmed)
+    ) {
       const formRes = scrubFormEncodedText(trimmed, prefix, countAsQuery);
       if (formRes.changed) return { value: formRes.text, changed: true };
     }
@@ -976,11 +1116,12 @@ export function scrubHarJsonString(
               const snakeK = k.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase();
               let nextV: any;
               if (
-                (SENSITIVE_PARAMS.has(lowerK) || SENSITIVE_PARAMS.has(snakeK)) &&
+                (SENSITIVE_PARAMS.has(lowerK) || SENSITIVE_PARAMS.has(snakeK) || isSensitiveEnvAssignmentKey(k)) &&
                 typeof v === 'string' &&
                 v.length > 0 &&
                 !v.startsWith('[REDACTED')
               ) {
+                recordKnownSecret(v);
                 nextV = '[REDACTED_SECRET_FIELD]';
                 treeModified = true;
                 stats.bodyMatchesRedacted++;
@@ -1014,11 +1155,13 @@ export function scrubHarJsonString(
     }
 
     if (
-      /urlencoded/i.test(mimeType) ||
-      (!trimmed.startsWith('{') &&
-        !trimmed.startsWith('[') &&
-        !trimmed.startsWith('<') &&
-        /^[A-Za-z0-9_.-]+=/.test(trimmed))
+      !trimmed.includes('\n') &&
+      !trimmed.includes('\r') &&
+      (/urlencoded/i.test(mimeType) ||
+        (!trimmed.startsWith('{') &&
+          !trimmed.startsWith('[') &&
+          !trimmed.startsWith('<') &&
+          /^[A-Za-z0-9_.-]+=[^&\s]*(&[A-Za-z0-9_.-]+=[^&\s]*)*$/.test(trimmed)))
     ) {
       const formRes = scrubFormEncodedText(text, prefix, false);
       if (formRes.changed) return formRes.text;
@@ -1030,7 +1173,8 @@ export function scrubHarJsonString(
   const scrubUrlString = (rawUrl: string, prefix: string, countFindings: boolean): string => {
     const scrubParamPair = (key: string, val: string): { nextVal: string; redacted: boolean } => {
       const snakeKey = key.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase();
-      if (SENSITIVE_PARAMS.has(key.toLowerCase()) || SENSITIVE_PARAMS.has(snakeKey)) {
+      if (SENSITIVE_PARAMS.has(key.toLowerCase()) || SENSITIVE_PARAMS.has(snakeKey) || isSensitiveEnvAssignmentKey(key)) {
+        recordKnownSecret(val);
         if (countFindings) {
           stats.queryParamsRedacted++;
           pushFinding(prefix, `Parameter '${key}' stripped`);
@@ -1131,7 +1275,8 @@ export function scrubHarJsonString(
           for (const q of req.queryString) {
             if (!q || typeof q.name !== 'string') continue;
             const snakeQ = q.name.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase();
-            if (SENSITIVE_PARAMS.has(q.name.toLowerCase()) || SENSITIVE_PARAMS.has(snakeQ)) {
+            if (SENSITIVE_PARAMS.has(q.name.toLowerCase()) || SENSITIVE_PARAMS.has(snakeQ) || isSensitiveEnvAssignmentKey(q.name)) {
+              recordKnownSecret(q.value);
               q.value = '[REDACTED_QUERY_TOKEN]';
               stats.queryParamsRedacted++;
               pushFinding(`${label} Query`, `Parameter '${q.name}' stripped`);
@@ -1160,7 +1305,8 @@ export function scrubHarJsonString(
           for (const p of req.postData.params) {
             if (!p || typeof p.name !== 'string') continue;
             const snakeP = p.name.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase();
-            if (SENSITIVE_PARAMS.has(p.name.toLowerCase()) || SENSITIVE_PARAMS.has(snakeP)) {
+            if (SENSITIVE_PARAMS.has(p.name.toLowerCase()) || SENSITIVE_PARAMS.has(snakeP) || isSensitiveEnvAssignmentKey(p.name)) {
+              recordKnownSecret(p.value);
               p.value = '[REDACTED_FORM_FIELD]';
               stats.bodyMatchesRedacted++;
               pushFinding(`${label} Form Data`, `Field '${p.name}' scrubbed`);
@@ -1217,6 +1363,44 @@ export function scrubHarJsonString(
       }
     }
   });
+
+  if (knownSecrets.size > 0) {
+    const secretList = Array.from(knownSecrets).sort((a, b) => b.length - a.length);
+    const sweepNode = (node: any, inHeaders: boolean, depth: number): void => {
+      if (!node || typeof node !== 'object' || depth > 48) return;
+      if (Array.isArray(node)) {
+        for (let i = 0; i < node.length; i++) sweepNode(node[i], inHeaders, depth + 1);
+        return;
+      }
+      for (const key of Object.keys(node)) {
+        const val = node[key];
+        const nextInHeaders = inHeaders || key === 'headers';
+        if (typeof val === 'string' && val.length >= 8 && !val.startsWith('[REDACTED')) {
+          let nextStr = val;
+          let hit = false;
+          for (const sec of secretList) {
+            if (nextStr.includes(sec)) {
+              nextStr = nextStr.split(sec).join('[REDACTED_DUPLICATE_SECRET]');
+              hit = true;
+            }
+          }
+          if (hit) {
+            node[key] = nextStr;
+            if (nextInHeaders) {
+              stats.headersRedacted++;
+              pushFinding('Residual Header Sweep', `Duplicate secret removed from '${key}'`);
+            } else {
+              stats.bodyMatchesRedacted++;
+              pushFinding('Residual Payload Sweep', `Duplicate secret removed from '${key}'`);
+            }
+          }
+        } else if (val && typeof val === 'object') {
+          sweepNode(val, nextInHeaders, depth + 1);
+        }
+      }
+    };
+    sweepNode(clone, false, 0);
+  }
 
   return {
     cleanJson: JSON.stringify(clone, null, 2),

@@ -615,9 +615,9 @@
         }
       }
 
-      // Japanese MyNumber (12 digits: XXXX XXXX XXXX, XXXX-XXXX-XXXX, or 12 digits; ranked below Verhoeff Aadhaar)
+      // Japanese MyNumber (12 digits: 4-4-4 grouped, or contiguous 12 digits with nearby MyNumber label; ranked below Verhoeff Aadhaar)
       const jpRx =
-        /(?<![0-9A-Za-z-]|\d[ -])\d{4}(?: \d{4} \d{4}|-\d{4}-\d{4}|\d{8})(?![0-9A-Za-z-]|[ -]\d)/g;
+        /(?<![0-9A-Za-z-]|\d[ -])(?:\d{4} \d{4} \d{4}|\d{4}-\d{4}-\d{4}|(?<=(?:\bMy[ _-]?Number\b|\u30de\u30a4\u30ca\u30f3\u30d0\u30fc|\u500b\u4eba\u756a\u53f7)[^\d\n]{0,24})\d{12})(?![0-9A-Za-z-]|[ -]\d)/gi;
       let jpm;
       while ((jpm = jpRx.exec(text)) !== null) {
         if (overlapsClaimedSpan(jpm.index, jpm.index + jpm[0].length)) continue;

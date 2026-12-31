@@ -1104,11 +1104,17 @@ test('23. computeSmartPageSlices finds paragraph gaps on 3-pane dark-mode layout
   const brCpf = ['529', '982', '247'].join('.') + '-25';
   const jpMyNum = ['1234', '5678', '9018'].join('-');
   const gbNhs = ['999', '000', '0018'].join(' ');
-  const scrubbedMeta = sanitizePdfMetadataText(`NIR ${frNir} | CPF ${brCpf} | MyNumber ${jpMyNum} | NHS ${gbNhs}`);
+  const gcpKey = ['AIza', 'SyDemoKeyForTesting1234567890abcdef'].join('');
+  const scrubbedMeta = sanitizePdfMetadataText(
+    `NIR ${frNir} | CPF ${brCpf} | MyNumber ${jpMyNum} | NHS ${gbNhs} | GCP ${gcpKey} | Order Ref: 202612169901 | MyNumber: 123456789018`
+  );
   assert.equal(scrubbedMeta.includes('456'), false);
   assert.equal(scrubbedMeta.includes('529.982'), false);
   assert.equal(scrubbedMeta.includes('9018'), false);
   assert.equal(scrubbedMeta.includes('0018'), false);
+  assert.equal(scrubbedMeta.includes('AIzaSyDemoKeyForTesting'), false);
+  assert.equal(scrubbedMeta.includes('123456789018'), false);
+  assert.equal(scrubbedMeta.includes('202612169901'), true, 'Ungrouped 12-digit order ref must stay intact');
 
   const mockLosslessCanvas = {
     width: 120,

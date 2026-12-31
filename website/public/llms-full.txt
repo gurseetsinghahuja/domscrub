@@ -9,9 +9,10 @@
 - License: MIT License (100% free, non-commercial open source, zero runtime dependencies)
 - Canonical Website: https://domscrub.com/
 - Source Repository: https://github.com/gurseetsinghahuja/domscrub
-- Chrome Web Store Extension (Published, v1.0.3): https://chromewebstore.google.com/detail/ilgbdeeccnhphhoecbmahgcfliopmjfa (Extension ID: ilgbdeeccnhphhoecbmahgcfliopmjfa)
-- Mozilla Firefox Add-ons Extension (Published, v1.0.3): https://addons.mozilla.org/en-US/firefox/addon/domscrub/ (Gecko ID: domscrub@domscrub.com)
-- GitHub Actions Marketplace (Published, v1.0.3): https://github.com/marketplace/actions/domscrub-privacy-leak-guard
+- Chrome Web Store Extension (Published, v1.0.4): https://chromewebstore.google.com/detail/ilgbdeeccnhphhoecbmahgcfliopmjfa (Extension ID: ilgbdeeccnhphhoecbmahgcfliopmjfa)
+- Mozilla Firefox Add-ons Extension (Published, v1.0.4): https://addons.mozilla.org/en-US/firefox/addon/domscrub/ (Gecko ID: domscrub@domscrub.com)
+- Microsoft Edge Add-ons Extension (Published, v1.0.4): https://microsoftedge.microsoft.com/addons/detail/lfaamhomnjclnplipifbnfglhbhlhjcl (Edge ID: lfaamhomnjclnplipifbnfglhbhlhjcl)
+- GitHub Actions Marketplace (Published, v1.0.4): https://github.com/marketplace/actions/domscrub-privacy-leak-guard
 - npm SDK & CLI (SLSA v1 OIDC Provenance): https://www.npmjs.com/package/domscrub
 - npm Smart PDF Engine (SLSA v1 OIDC Provenance): https://www.npmjs.com/package/smart-canvas-pdf
 

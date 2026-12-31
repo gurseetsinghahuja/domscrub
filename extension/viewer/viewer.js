@@ -834,6 +834,8 @@ async function processScrubberFile(file) {
     btnOpenScrubbedInStudio.classList.remove('hidden');
     scrubberResultCard.classList.remove('hidden');
   } catch (err) {
+    lastScrubbedArtifact = null;
+    scrubberResultCard.classList.add('hidden');
     showToast(`File scrub failed: ${err?.message || err}`, true);
   }
 }

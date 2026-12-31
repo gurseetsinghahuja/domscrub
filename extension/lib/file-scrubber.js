@@ -29,7 +29,100 @@ const SENSITIVE_HEADERS = new Set([
 const SENSITIVE_PARAM_RX =
   /^(?:token|access[_-]?token|refresh[_-]?token|id[_-]?token|auth[_-]?token|session[_-]?token|session(?:id|_id)?|api[_-]?key|apikey|client[_-]?secret|private[_-]?key|secret|pass(?:word|wd|code)?|pwd|jwt|bearer|sig|signature|auth|code|cvv|cvc|pin|ssn|hetu|aadhaar|personnummer|steuer[_-]?id|iban)$/i;
 
-const URL_HEADERS = new Set(['location', 'referer', 'referrer', 'content-location']);
+const URL_HEADERS = new Set([
+  ':path',
+  'location',
+  'referer',
+  'referrer',
+  'content-location',
+  'x-original-url',
+  'x-rewrite-url',
+  'x-forwarded-uri',
+  'x-original-uri',
+  'x-invoke-path',
+  'x-invoke-query'
+]);
+
+const ENV_NON_SECRET_PREFIX_RX =
+  /^(?:max|min|num|count|total|enable|enabled|disable|disabled|use|allow|allowed|is|has|require|requires|enforce|validate|verify|check|log|show|hide|default)[_.-]/i;
+const ENV_NON_SECRET_SUFFIX_RX =
+  /(?:[_.-](?:count|counts|limit|limits|max|min|len|length|size|ttl|exp|expiry|expires|expires_in|age|timeout|interval|delay|enabled|disabled|required|optional|flag|bool|port|retries|retry|version|ver|alg|algorithm|type|mode|format|encoding|header|headers|field|param|name|names|label|url|uri|endpoint|host|domain|path|dir|directory|file|filename|status|state|scope|scopes|role|roles|hint))$/i;
+const ENV_SENSITIVE_SEGMENT_RX =
+  /(?:^|_)(?:secret|secrets|token|tokens|apikey|api_key|private_key|access_key|secret_key|signing_key|encryption_key|master_key|auth_key|service_role_key|service_key|client_secret|webhook_secret|jwt_secret|app_secret|session_secret|session_id|sid|password|passwd|pwd|passphrase|credential|credentials)(?:$|_)/;
+
+function isSensitiveEnvAssignmentKey(rawKey) {
+  if (typeof rawKey !== 'string' || !rawKey) return false;
+  const trimmed = rawKey.trim();
+  if (!/^[A-Za-z_][A-Za-z0-9_.-]{1,96}$/.test(trimmed)) return false;
+  if (ENV_NON_SECRET_PREFIX_RX.test(trimmed) || ENV_NON_SECRET_SUFFIX_RX.test(trimmed)) return false;
+  const normalized = trimmed
+    .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
+    .toLowerCase()
+    .replace(/[.-]+/g, '_');
+  return ENV_SENSITIVE_SEGMENT_RX.test(normalized);
+}
+
+function recordKnownSecret(counter, rawVal) {
+  const bag = counter && counter._knownSecrets;
+  if (!bag || typeof rawVal !== 'string') return;
+  const clean = rawVal.trim();
+  if (clean.length < 8 || clean.length > 4096 || /\[REDACTED/i.test(clean)) return;
+  if (/^(?:true|false|null|undefined|REDACTED|SCRUBBED|https?:\/\/[^/?#@]+$)$/i.test(clean)) return;
+  bag.add(clean);
+  const enc = encodeURIComponent(clean);
+  if (enc !== clean && enc.length >= 8) bag.add(enc);
+}
+
+function scrubEnvLines(text, counter, countField) {
+  if (!text || (!text.includes('=') && !text.includes(':'))) return text;
+  const lines = text.split(/(\r?\n)/);
+  let changed = false;
+  for (let i = 0; i < lines.length; i += 2) {
+    const line = lines[i];
+    if (!line || line.length > 8192) continue;
+    const eqMatch = /^(\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_.-]{1,96})\s*=\s*)(.+?)\s*$/.exec(line);
+    const yamlMatch =
+      !eqMatch && !/^\s*["'{[]/.test(line)
+        ? /^(\s*(?:-\s+)?([A-Za-z_][A-Za-z0-9_.-]{1,96})\s*:\s+)(.+?)\s*$/.exec(line)
+        : null;
+    const m = eqMatch || yamlMatch;
+    if (!m || !isSensitiveEnvAssignmentKey(m[2])) continue;
+
+    let rhs = m[3];
+    let commentSuffix = '';
+    const commentMatch = /^((?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^\s#"']+))(\s+#.*)$/.exec(rhs);
+    if (commentMatch) {
+      rhs = commentMatch[1];
+      commentSuffix = commentMatch[2];
+    }
+
+    let quote = '';
+    let inner = rhs.trim();
+    if (
+      (inner.startsWith('"') && inner.endsWith('"') && inner.length >= 2) ||
+      (inner.startsWith("'") && inner.endsWith("'") && inner.length >= 2)
+    ) {
+      quote = inner[0];
+      inner = inner.slice(1, -1);
+    }
+    const trimmedInner = inner.trim();
+    if (
+      trimmedInner.length < 6 ||
+      /\[REDACTED/i.test(trimmedInner) ||
+      /^(?:true|false|null|nil|none|undefined|yes|no|on|off|changeme|todo)$/i.test(trimmedInner) ||
+      /^[+-]?\d+(?:\.\d+)?$/.test(trimmedInner) ||
+      /^https?:\/\/[^/?#@\s]+\/?$/i.test(trimmedInner)
+    ) {
+      continue;
+    }
+
+    recordKnownSecret(counter, trimmedInner);
+    counter[countField]++;
+    lines[i] = `${m[1]}${quote}${REDACTED_TOKEN}${quote}${commentSuffix}`;
+    changed = true;
+  }
+  return changed ? lines.join('') : text;
+}
 
 const BEARER_RX = /\b(Bearer|Basic|Token)\s+[A-Za-z0-9._~+/-]+=*/gi;
 
@@ -74,23 +167,27 @@ function scrubFreeText(text, categories, counter, countField = 'bodyItemsRedacte
   });
 
   // Replace Authorization scheme tokens in free text (Bearer / Basic / Token)
-  out = out.replace(BEARER_RX, (_full, scheme) => {
+  out = out.replace(BEARER_RX, (full, scheme) => {
+    const parts = full.trim().split(/\s+/);
+    if (parts.length > 1) recordKnownSecret(counter, parts.slice(1).join(' '));
     counter[countField]++;
     return `${scheme} ${REDACTED_TOKEN}`;
   });
 
   const matches = scanTextForPii(out, { categories });
-  if (matches.length === 0) return out;
-
-  // Replace from right to left so character offsets remain valid
-  let cursor = out;
-  for (let i = matches.length - 1; i >= 0; i--) {
-    const m = matches[i];
-    const tag = `[REDACTED_${m.type.toUpperCase()}]`;
-    cursor = cursor.slice(0, m.start) + tag + cursor.slice(m.end);
-    counter[countField]++;
+  if (matches.length > 0) {
+    let cursor = out;
+    for (let i = matches.length - 1; i >= 0; i--) {
+      const m = matches[i];
+      if (m.category === 'secrets') recordKnownSecret(counter, m.value);
+      const tag = `[REDACTED_${m.type.toUpperCase()}]`;
+      cursor = cursor.slice(0, m.start) + tag + cursor.slice(m.end);
+      counter[countField]++;
+    }
+    out = cursor;
   }
-  return cursor;
+
+  return scrubEnvLines(out, counter, countField);
 }
 
 const JSON_SENSITIVE_KEY_RX =
@@ -180,6 +277,7 @@ function scrubFormParamsString(rawParams, categories, counter, countField = 'bod
       continue;
     }
     if (SENSITIVE_PARAM_RX.test(k)) {
+      recordKnownSecret(counter, v);
       pairs.push([k, REDACTED_TOKEN]);
       counter[countField]++;
       changed = true;
@@ -287,7 +385,7 @@ function scrubJsonValue(val, categories, counter, depth = 0) {
     for (const [k, v] of Object.entries(val)) {
       const nextVal =
         SENSITIVE_PARAM_RX.test(k) && v != null && v !== ''
-          ? (counter.bodyItemsRedacted++, REDACTED_TOKEN)
+          ? (typeof v === 'string' && recordKnownSecret(counter, v), counter.bodyItemsRedacted++, REDACTED_TOKEN)
           : scrubJsonValue(v, categories, counter, depth + 1);
       Object.defineProperty(out, k, {
         value: nextVal,
@@ -306,11 +404,13 @@ function scrubUrlQueryParams(urlStr, categories, counter, depth = 0) {
   if (!urlStr || typeof urlStr !== 'string') return urlStr;
   if (depth > 6) return scrubFreeText(urlStr, categories, counter, 'queryParamsRedacted');
   try {
-    const parsed = new URL(urlStr);
+    const hasScheme = /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(urlStr);
+    const parsed = new URL(urlStr, hasScheme ? undefined : 'https://domscrub.invalid');
     let touched = false;
 
     // 1. Strip URL Basic Auth userinfo (username:password@)
     if (parsed.username || parsed.password) {
+      if (parsed.password) recordKnownSecret(counter, safeDecodePercent(parsed.password));
       parsed.username = '';
       parsed.password = '';
       counter.queryParamsRedacted++;
@@ -397,6 +497,9 @@ function scrubUrlQueryParams(urlStr, categories, counter, depth = 0) {
     }
 
     if (!touched) return urlStr;
+    if (!hasScheme) {
+      return `${cleanPath}${cleanSearch}${cleanHash}`;
+    }
     if (parsed.protocol === 'file:') {
       return `file://${cleanPath}`;
     }
@@ -472,6 +575,7 @@ export function scrubHarContent(rawHar, opts = {}) {
     inputs: true
   };
 
+  const knownSecrets = new Set();
   const stats = {
     entriesScanned: har.log.entries.length,
     headersRedacted: 0,
@@ -480,6 +584,10 @@ export function scrubHarContent(rawHar, opts = {}) {
     bodyItemsRedacted: 0,
     totalRedactions: 0
   };
+  Object.defineProperty(stats, '_knownSecrets', {
+    value: knownSecrets,
+    enumerable: false
+  });
 
   const scrubHeaders = (headers) => {
     if (!Array.isArray(headers)) return;
@@ -490,6 +598,23 @@ export function scrubHarContent(rawHar, opts = {}) {
       if (!val || val === REDACTED_TOKEN) continue;
 
       if (SENSITIVE_HEADERS.has(lower)) {
+        if (lower === 'authorization' || lower === 'proxy-authorization') {
+          const authParts = val.trim().split(/\s+/);
+          recordKnownSecret(stats, authParts.length > 1 ? authParts.slice(1).join(' ') : val);
+        } else if (lower === 'cookie' || lower === 'set-cookie') {
+          for (const seg of val.split(';')) {
+            const eq = seg.indexOf('=');
+            if (eq > 0) {
+              const ckKey = seg.slice(0, eq).trim().toLowerCase();
+              const ckVal = seg.slice(eq + 1).trim();
+              if (!['path', 'domain', 'expires', 'max-age', 'samesite'].includes(ckKey)) {
+                recordKnownSecret(stats, ckVal);
+              }
+            }
+          }
+        } else {
+          recordKnownSecret(stats, val);
+        }
         h.value = REDACTED_TOKEN;
         stats.headersRedacted++;
         continue;
@@ -506,11 +631,13 @@ export function scrubHarContent(rawHar, opts = {}) {
       }
       if (BEARER_RX.test(val)) {
         BEARER_RX.lastIndex = 0;
+        const authParts = val.trim().split(/\s+/);
+        if (authParts.length > 1) recordKnownSecret(stats, authParts.slice(1).join(' '));
         h.value = REDACTED_TOKEN;
         stats.headersRedacted++;
         continue;
       }
-      const tempCount = { bodyItemsRedacted: 0, queryParamsRedacted: 0 };
+      const tempCount = { bodyItemsRedacted: 0, queryParamsRedacted: 0, _knownSecrets: knownSecrets };
       const scrubbedHeaderVal = scrubStructuredString(val, categories, tempCount, 'bodyItemsRedacted', 0);
       if (scrubbedHeaderVal !== val || tempCount.bodyItemsRedacted > 0 || tempCount.queryParamsRedacted > 0) {
         h.value = scrubbedHeaderVal;
@@ -523,6 +650,7 @@ export function scrubHarContent(rawHar, opts = {}) {
     if (!Array.isArray(cookies)) return;
     for (const c of cookies) {
       if (c && typeof c === 'object' && c.value && c.value !== REDACTED_TOKEN) {
+        recordKnownSecret(stats, String(c.value));
         c.value = REDACTED_TOKEN;
         stats.cookiesRedacted++;
       }
@@ -546,6 +674,7 @@ export function scrubHarContent(rawHar, opts = {}) {
           if (!q || !q.value || q.value === REDACTED_TOKEN) continue;
           const rawQVal = String(q.value);
           if (SENSITIVE_PARAM_RX.test(q.name || '')) {
+            recordKnownSecret(stats, rawQVal);
             q.value = REDACTED_TOKEN;
             stats.queryParamsRedacted++;
           } else {
@@ -565,7 +694,8 @@ export function scrubHarContent(rawHar, opts = {}) {
           for (const p of req.postData.params) {
             if (!p || !p.value || p.value === REDACTED_TOKEN) continue;
             const rawPVal = String(p.value);
-            if (SENSITIVE_PARAM_RX.test(p.name || '')) {
+            if (SENSITIVE_PARAM_RX.test(p.name || '') || isSensitiveEnvAssignmentKey(p.name || '')) {
+              recordKnownSecret(stats, rawPVal);
               p.value = REDACTED_TOKEN;
               stats.bodyItemsRedacted++;
             } else {
@@ -625,6 +755,39 @@ export function scrubHarContent(rawHar, opts = {}) {
         );
       }
     }
+  }
+
+  if (knownSecrets.size > 0) {
+    const secretList = Array.from(knownSecrets).sort((a, b) => b.length - a.length);
+    const sweepNode = (node, inHeaders, depth) => {
+      if (!node || typeof node !== 'object' || depth > 48) return;
+      if (Array.isArray(node)) {
+        for (let i = 0; i < node.length; i++) sweepNode(node[i], inHeaders, depth + 1);
+        return;
+      }
+      for (const key of Object.keys(node)) {
+        const val = node[key];
+        const nextInHeaders = inHeaders || key === 'headers';
+        if (typeof val === 'string' && val.length >= 8 && val !== REDACTED_TOKEN && !val.startsWith('[REDACTED')) {
+          let nextStr = val;
+          let hit = false;
+          for (const sec of secretList) {
+            if (nextStr.includes(sec)) {
+              nextStr = nextStr.split(sec).join(REDACTED_TOKEN);
+              hit = true;
+            }
+          }
+          if (hit) {
+            node[key] = nextStr;
+            if (nextInHeaders) stats.headersRedacted++;
+            else stats.bodyItemsRedacted++;
+          }
+        } else if (val && typeof val === 'object') {
+          sweepNode(val, nextInHeaders, depth + 1);
+        }
+      }
+    };
+    sweepNode(har, false, 0);
   }
 
   stats.totalRedactions =

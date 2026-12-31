@@ -613,3 +613,29 @@ test('Root monorepo governance files exist and enforce editorial punctuation rul
     }
   }
 });
+
+test('CI HAR & secret scanner flags HTTP/2 :path query tokens and Google API keys', () => {
+  const gcpKey = ['AIza', 'SyDemoKeyForTesting1234567890abcdef'].join('');
+  const h2Har = JSON.stringify({
+    log: {
+      entries: [
+        {
+          request: {
+            method: 'GET',
+            url: 'https://api.example.com/v2/account?access_token=REDACTED',
+            headers: [{ name: ':path', value: '/v2/account?access_token=live_h2_secret_token_99' }]
+          },
+          response: {
+            status: 200,
+            headers: [],
+            content: { mimeType: 'text/plain', text: `GOOGLE_API_KEY=${gcpKey}` }
+          }
+        }
+      ]
+    }
+  });
+  const findings = inspectHarContent(h2Har, 'fixtures/h2.har');
+  const rules = new Set(findings.map((f) => f.ruleId));
+  assert.ok(rules.has('har-url-token'), 'Expected HTTP/2 :path header query token finding');
+  assert.ok(rules.has('har-body-google-api-key'), 'Expected Google API key finding in HAR response');
+});

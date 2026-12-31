@@ -186,6 +186,20 @@ const toolSchema = {
     const processBytes = (bytes: Uint8Array, originalName: string) => {
       const { report, cleanBytes } = inspectAndStripImage(bytes);
       if (report.format === 'unknown') {
+        cleanBuffer = null;
+        if (downloadBtn) downloadBtn.disabled = true;
+        if (resultsGrid) resultsGrid.style.display = 'none';
+        if (segmentsBody) segmentsBody.innerHTML = '';
+        if (tagsBody) tagsBody.innerHTML = '';
+        if (currentPreviewUrl) {
+          URL.revokeObjectURL(currentPreviewUrl);
+          currentPreviewUrl = null;
+        }
+        if (previewImg) previewImg.removeAttribute('src');
+        setText('exif-stat-format', 'Unsupported');
+        setText('exif-stat-gps', '0');
+        setText('exif-stat-saved', '0 B');
+        setText('exif-stat-verify', 'Invalid File');
         if (statusBadge) {
           statusBadge.textContent = 'Unsupported Format: Drop a valid JPEG or PNG';
           statusBadge.className = 'badge badge-rose';

@@ -1947,4 +1947,49 @@ test('42. Video seam pause/restore, lazy media decoding, and HD strip redaction 
   assert.ok(viewerSrc.includes('exportHdStripsToPdf'), 'viewer.js must export native HD strips for scaled tall captures');
 });
 
+test('43. v1.0.4 security hardening: HTTP/2 :path & residual sweep, .env secret lines, MyNumber order-ref guard, and stale artifact clear on error', () => {
+  assert.deepEqual(scanTextForPii('Order Ref: 202612169901'), [], 'Ungrouped 12-digit order ref must not false-positive as Japanese MyNumber');
+  assert.equal(scanTextForPii('MyNumber: 202612169901')[0]?.type, 'jp_mynumber', 'Labeled 12-digit MyNumber must match');
+
+  const h2Tok = ['tok', 'h2', 'ext', '9988776655aabbcc'].join('_');
+  const awsSec = ['wJalrXUtnFEMI', 'K7MDENG', 'bPxRfiCYEXAMPLEKEY'].join('/');
+  const gcpKey = ['AIza', 'SyDemoKeyForTesting1234567890abcdef'].join('');
+  const harIn = JSON.stringify({
+    log: {
+      entries: [
+        {
+          request: {
+            method: 'GET',
+            url: `https://api.example.test/v2/me?access_token=${h2Tok}`,
+            headers: [
+              { name: ':path', value: `/v2/me?access_token=${h2Tok}&lang=en` },
+              { name: 'x-echo', value: `dup=${h2Tok}` }
+            ],
+            queryString: [{ name: 'access_token', value: h2Tok }]
+          },
+          response: {
+            status: 200,
+            headers: [],
+            content: {
+              mimeType: 'text/plain',
+              text: `AWS_SECRET_ACCESS_KEY=${awsSec}\nGOOGLE_API_KEY=${gcpKey}\nMAX_TOKENS=4096`
+            }
+          }
+        }
+      ]
+    }
+  });
+  const { scrubbedJson } = scrubHarContent(harIn);
+  assert.equal(scrubbedJson.includes(h2Tok), false, ':path and duplicate custom header token must be scrubbed');
+  assert.equal(scrubbedJson.includes('wJalrXUtnFEMI'), false, 'AWS_SECRET_ACCESS_KEY line must be scrubbed');
+  assert.equal(scrubbedJson.includes('AIzaSyDemoKeyForTesting'), false, 'Google API key line must be scrubbed');
+  assert.equal(scrubbedJson.includes('MAX_TOKENS=4096'), true, 'MAX_TOKENS numeric setting must be preserved');
+
+  const viewerSrc = fs.readFileSync(path.join(ROOT, 'viewer', 'viewer.js'), 'utf8');
+  assert.ok(
+    /catch\s*\(err\)\s*\{\s*lastScrubbedArtifact\s*=\s*null;\s*scrubberResultCard\.classList\.add\('hidden'\);/.test(viewerSrc),
+    'viewer.js must clear lastScrubbedArtifact and hide scrubberResultCard on error'
+  );
+});
+
 console.log(`\nSummary: ${passed} passed, ${failed} failed.\n`);

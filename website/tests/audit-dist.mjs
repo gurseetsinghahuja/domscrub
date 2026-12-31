@@ -181,8 +181,9 @@ if (fs.existsSync(llmsPath)) {
   assert(
     llms.includes('https://chromewebstore.google.com/detail/ilgbdeeccnhphhoecbmahgcfliopmjfa') &&
       llms.includes('https://addons.mozilla.org/en-US/firefox/addon/domscrub/') &&
+      llms.includes('https://microsoftedge.microsoft.com/addons/detail/lfaamhomnjclnplipifbnfglhbhlhjcl') &&
       llms.includes('https://domscrub.com/llms-full.txt'),
-    'llms.txt must link live Chrome Web Store, Firefox Add-ons, and llms-full.txt'
+    'llms.txt must link live Chrome Web Store, Firefox Add-ons, Microsoft Edge Add-ons, and llms-full.txt'
   );
   assert(!llms.includes('\u2014') && !llms.includes('\u2013'), 'llms.txt contains em or en dash');
   assert(!/(?:^|\s)--(?:\s|$)/m.test(llms), 'llms.txt contains standalone double hyphen');
@@ -198,8 +199,9 @@ if (fs.existsSync(llmsFullPath)) {
       llmsFull.includes('BSc in Industrial Engineering and Management') &&
       llmsFull.includes('https://chromewebstore.google.com/detail/ilgbdeeccnhphhoecbmahgcfliopmjfa') &&
       llmsFull.includes('https://addons.mozilla.org/en-US/firefox/addon/domscrub/') &&
+      llmsFull.includes('https://microsoftedge.microsoft.com/addons/detail/lfaamhomnjclnplipifbnfglhbhlhjcl') &&
       llmsFull.includes('https://github.com/marketplace/actions/domscrub-privacy-leak-guard'),
-    'llms-full.txt must include founder identity, Chrome Web Store URL, Firefox Add-ons URL, and GitHub Marketplace URL'
+    'llms-full.txt must include founder identity, Chrome Web Store URL, Firefox Add-ons URL, Microsoft Edge Add-ons URL, and GitHub Marketplace URL'
   );
   assert(!llmsFull.includes('\u2014') && !llmsFull.includes('\u2013'), 'llms-full.txt contains em or en dash');
   assert(!/(?:^|\s)--(?:\s|$)/m.test(llmsFull), 'llms-full.txt contains standalone double hyphen');
@@ -352,6 +354,7 @@ for (const htmlPath of htmlFiles) {
       html.includes('class="footer-socials"') &&
       html.includes('https://chromewebstore.google.com/detail/ilgbdeeccnhphhoecbmahgcfliopmjfa') &&
       html.includes('https://addons.mozilla.org/en-US/firefox/addon/domscrub/') &&
+      html.includes('https://microsoftedge.microsoft.com/addons/detail/lfaamhomnjclnplipifbnfglhbhlhjcl') &&
       html.includes('https://www.linkedin.com/in/gurseet-singh/') &&
       html.includes('https://www.quora.com/profile/Gurseet-Singh-4') &&
       html.includes('https://x.com/SinghGurseets'),
@@ -494,10 +497,51 @@ const nordicScan = engineMod.scanTextWithNearMisses(presets.nordic.text);
 assert(
   nordicScan.matches.some((m) => m.id === 'fi-hetu') &&
     nordicScan.matches.some((m) => m.id === 'iban') &&
+    !nordicScan.matches.some((m) => m.id === 'jp-mynumber') &&
     !nordicScan.matches.some((m) => m.id === 'payment-card') &&
     !nordicScan.nearMisses.some((nm) => nm.id === 'in-aadhaar' && nm.value.includes('5000')) &&
-    nordicScan.nearMisses.length >= 2,
-  '[engine] Nordic HETU + IBAN checksum detection and zero card/Aadhaar IBAN-substring overlap failed'
+    nordicScan.nearMisses.length >= 3,
+  '[engine] Nordic HETU + IBAN checksum detection and zero MyNumber/card/Aadhaar false-positive overlap failed'
+);
+
+// Verify HTTP/2 :path pseudo-header, residual secret sweep, Google API key, and multiline plain-text .env scrubbing (preserving newlines without %0A corruption)
+const h2TokVec = ['tok', 'h2', 'web', '9988776655aabbcc'].join('_');
+const awsSecVec = ['wJalrXUtnFEMI', 'K7MDENG', 'bPxRfiCYEXAMPLEKEY'].join('/');
+const gcpKeyVec = ['AIza', 'SyDemoKeyForTesting1234567890abcdef'].join('');
+const h2EnvHar = JSON.stringify({
+  log: {
+    entries: [
+      {
+        request: {
+          method: 'GET',
+          httpVersion: 'h2',
+          url: `https://api.example.test/v2/account?access_token=${h2TokVec}&lang=en`,
+          headers: [
+            { name: ':path', value: `/v2/account?access_token=${h2TokVec}&lang=en` },
+            { name: 'x-upstream-uri', value: `/internal?t=${h2TokVec}` },
+          ],
+          queryString: [{ name: 'access_token', value: h2TokVec }],
+        },
+        response: {
+          content: {
+            mimeType: 'text/plain',
+            text: `AWS_SECRET_ACCESS_KEY=${awsSecVec}\nGOOGLE_API_KEY=${gcpKeyVec}\nMAX_TOKENS=4096`,
+          },
+        },
+      },
+    ],
+  },
+});
+const h2EnvOut = engineMod.scrubHarJsonString(h2EnvHar);
+const h2EnvBody = JSON.parse(h2EnvOut.cleanJson).log.entries[0].response.content.text;
+assert(
+  !h2EnvOut.cleanJson.includes(h2TokVec) &&
+    !h2EnvOut.cleanJson.includes('wJalrXUtnFEMI') &&
+    !h2EnvOut.cleanJson.includes('AIzaSyDemoKeyForTesting') &&
+    !h2EnvBody.includes('%0A') &&
+    h2EnvBody.includes('\n') &&
+    h2EnvBody.includes('MAX_TOKENS=4096'),
+  '[engine] HTTP/2 :path, duplicate secret sweep, Google API key, or multiline .env plain-text scrubbing failed'
 );
 
 // Explicit regression test for corrupted IBAN whose trailing 14 digits pass Luhn (FI48 5000 9420 0287 30)

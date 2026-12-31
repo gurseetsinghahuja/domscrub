@@ -3,6 +3,7 @@
 [![CI & Supply-Chain Guard](https://github.com/gurseetsinghahuja/domscrub/actions/workflows/ci.yml/badge.svg)](https://github.com/gurseetsinghahuja/domscrub/actions/workflows/ci.yml)
 [![Chrome Web Store](https://img.shields.io/chrome-web-store/v/ilgbdeeccnhphhoecbmahgcfliopmjfa?label=Chrome%20Web%20Store&color=1d4ed8)](https://chromewebstore.google.com/detail/ilgbdeeccnhphhoecbmahgcfliopmjfa)
 [![Firefox Add-ons](https://img.shields.io/amo/v/domscrub?label=Firefox%20Add-ons&color=ea580c)](https://addons.mozilla.org/en-US/firefox/addon/domscrub/)
+[![Microsoft Edge Add-ons](https://img.shields.io/badge/dynamic/json?label=Edge%20Add-ons&color=0078d4&prefix=v&query=%24.version&url=https%3A%2F%2Fmicrosoftedge.microsoft.com%2Faddons%2Fgetproductdetailsbycrxid%2Flfaamhomnjclnplipifbnfglhbhlhjcl)](https://microsoftedge.microsoft.com/addons/detail/lfaamhomnjclnplipifbnfglhbhlhjcl)
 [![npm domscrub](https://img.shields.io/npm/v/domscrub?label=npm%20domscrub&color=059669)](https://www.npmjs.com/package/domscrub)
 [![npm smart-canvas-pdf](https://img.shields.io/npm/v/smart-canvas-pdf?label=npm%20smart-canvas-pdf&color=059669)](https://www.npmjs.com/package/smart-canvas-pdf)
 [![GitHub Marketplace Action](https://img.shields.io/badge/GitHub%20Marketplace-Privacy%20%26%20Leak%20Guard-2563eb)](https://github.com/marketplace/actions/domscrub-privacy-leak-guard)
@@ -11,7 +12,7 @@
 
 **Zero-OCR offline PII and secret DOM redactor, smart whitespace-paginated PDF 1.4 engine, CI `.har` and EXIF GPS leak guard, and `connect-src 'none'` Manifest V3 extension for Chrome, Pure Chromium, Brave, Edge, and Firefox.**
 
-Website & Offline Browser Tools: **[domscrub.com](https://domscrub.com)** | Chrome Web Store: **[Add to Chrome](https://chromewebstore.google.com/detail/ilgbdeeccnhphhoecbmahgcfliopmjfa)** | Firefox Add-ons: **[Add to Firefox](https://addons.mozilla.org/en-US/firefox/addon/domscrub/)** | License: **[MIT](./LICENSE)** | Runtime Dependencies: **0**
+Website & Offline Browser Tools: **[domscrub.com](https://domscrub.com)** | Chrome Web Store: **[Add to Chrome](https://chromewebstore.google.com/detail/ilgbdeeccnhphhoecbmahgcfliopmjfa)** | Firefox Add-ons: **[Add to Firefox](https://addons.mozilla.org/en-US/firefox/addon/domscrub/)** | Edge Add-ons: **[Add to Edge](https://microsoftedge.microsoft.com/addons/detail/lfaamhomnjclnplipifbnfglhbhlhjcl)** | License: **[MIT](./LICENSE)** | Runtime Dependencies: **0**
 
 Every day, developers, students, and support engineers paste screenshots, `.har` network recordings, and camera photos into ChatGPT, Claude, Gemini, Slack, and public GitHub Issues. Standard screenshot tools rasterize national IDs, IBANs, session cookies, and API keys directly into pixels, while standard HTML-to-PDF libraries slice lines of text horizontally across page breaks.
 
@@ -24,7 +25,7 @@ DOMScrub solves this before pixels leave your machine. Instead of running slow, 
 | **1. Core SDK & CLI** | [`domscrub`](https://www.npmjs.com/package/domscrub) | `packages/domscrub` | `0` | Sub-5ms DOM PII coordinate scanner, mathematical country ID validators, RGBA pixelate/blackout engine, `.har` scrubber, lossless EXIF GPS stripper, and Playwright `safeScreenshot()`. |
 | **2. Smart PDF Engine** | [`smart-canvas-pdf`](https://www.npmjs.com/package/smart-canvas-pdf) | `packages/smart-canvas-pdf` | `0` | Spec-compliant binary `%PDF-1.4` generator (lossless `/FlateDecode` `Predictor 12` + `/DCTDecode` JPEG) with 3-pane dark-mode whitespace pagination so A4 and Letter breaks never cut text lines in half. |
 | **3. GitHub Action** | `gurseetsinghahuja/domscrub@v1` | `action.yml` + `action/` | `0` | Node 20 pull-request scanner blocking unsanitized `.har` cookies/tokens, embedded binary EXIF `GPSInfo` (`0x8825`) image tags, and leaked live API keys. |
-| **4. Browser Extension & Web Suite** | [Chrome Web Store](https://chromewebstore.google.com/detail/ilgbdeeccnhphhoecbmahgcfliopmjfa) + [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/domscrub/) + [`domscrub.com`](https://domscrub.com) | `extension/` + `website/` | `0` | 100% offline full-page & virtualized inner-scroll capture, auto-PII redaction studio, lossless smart PDF export, and in-browser [`/har-scrubber/`](https://domscrub.com/har-scrubber/), [`/exif-stripper/`](https://domscrub.com/exif-stripper/), and [`/playground/`](https://domscrub.com/playground/) tools. |
+| **4. Browser Extension & Web Suite** | [Chrome Web Store](https://chromewebstore.google.com/detail/ilgbdeeccnhphhoecbmahgcfliopmjfa) + [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/domscrub/) + [Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/lfaamhomnjclnplipifbnfglhbhlhjcl) + [`domscrub.com`](https://domscrub.com) | `extension/` + `website/` | `0` | 100% offline full-page & virtualized inner-scroll capture, auto-PII redaction studio, lossless smart PDF export, and in-browser [`/har-scrubber/`](https://domscrub.com/har-scrubber/), [`/exif-stripper/`](https://domscrub.com/exif-stripper/), and [`/playground/`](https://domscrub.com/playground/) tools. |
 
 ## Quick Start
 
@@ -138,7 +139,8 @@ DOMScrub is engineered for universal, zero-telemetry compatibility:
 
 **1-click install (Chrome, Firefox, Brave, Edge, Vivaldi, LibreWolf):**
 
-* **Chrome, Brave, Edge, Vivaldi, Opera & Arc:** Install from the **[Chrome Web Store](https://chromewebstore.google.com/detail/ilgbdeeccnhphhoecbmahgcfliopmjfa)** (verified publisher `domscrub.com`).
+* **Chrome, Brave, Vivaldi, Opera & Arc:** Install from the **[Chrome Web Store](https://chromewebstore.google.com/detail/ilgbdeeccnhphhoecbmahgcfliopmjfa)** (verified publisher `domscrub.com`).
+* **Microsoft Edge:** Install from **[Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/lfaamhomnjclnplipifbnfglhbhlhjcl)**.
 * **Mozilla Firefox, LibreWolf, Zen & Waterfox:** Install from **[Firefox Add-ons (AMO)](https://addons.mozilla.org/en-US/firefox/addon/domscrub/)**.
 
 **Load locally from source (Pure Chromium & Ungoogled-Chromium):**

@@ -215,10 +215,23 @@ const toolSchema = {
       }
     };
 
+    const resetHarOutputs = () => {
+      if (cleanOutput) cleanOutput.value = '';
+      if (downloadBtn) downloadBtn.disabled = true;
+      setStat('stat-entries', 0, false);
+      setStat('stat-headers', 0, false);
+      setStat('stat-cookies', 0, false);
+      setStat('stat-queries', 0, false);
+      setStat('stat-bodies', 0, false);
+      if (findingsBody) findingsBody.innerHTML = '';
+      if (findingsWrap) findingsWrap.style.display = 'none';
+    };
+
     const runScrub = () => {
       if (!rawInput || !cleanOutput) return;
       const raw = rawInput.value.trim();
       if (!raw) {
+        resetHarOutputs();
         if (statusBadge) {
           statusBadge.textContent = 'Paste or drop a .HAR file first';
           statusBadge.className = 'badge badge-amber';
@@ -275,6 +288,7 @@ const toolSchema = {
           }
         }
       } catch (err) {
+        resetHarOutputs();
         if (statusBadge) {
           statusBadge.textContent = 'Invalid JSON: Please verify your .HAR file syntax';
           statusBadge.className = 'badge badge-rose';

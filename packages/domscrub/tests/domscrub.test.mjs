@@ -1590,10 +1590,67 @@ test('Japanese MyNumber validator checks the weighted Modulo-11 digit and leaves
   const found = scanText('MyNumber 1234-5678-9018, typo 1234-5678-9019');
   assert.deepEqual(found.map((m) => [m.id, m.value]), [['jp-mynumber', '1234-5678-9018']]);
 
+  // Ungrouped 12-digit numbers only match when preceded by a MyNumber label so order refs never false-positive.
+  assert.deepEqual(jpMyNumberValidator.detect('MyNumber: 123456789018').map((m) => m.value), ['123456789018']);
+  assert.deepEqual(jpMyNumberValidator.detect('\u30de\u30a4\u30ca\u30f3\u30d0\u30fc 202612169901').map((m) => m.value), ['202612169901']);
+  assert.deepEqual(jpMyNumberValidator.detect('Order Ref: 202612169901'), []);
+
   // The same 12 digits inside a longer number are not a MyNumber.
   for (const text of ['1234567890185', '51234567890188', '4123 1234 5678 9018', '1234 5678 9018 4123', 'A123456789018', 'FI99 1234 5678 9018 85']) {
     assert.deepEqual(jpMyNumberValidator.detect(text), [], text);
   }
+});
+
+test('HAR scrubber strips HTTP/2 :path tokens, duplicate residual tokens, Google API keys, and multiline .env secrets without false-positiving numeric config flags', () => {
+  const h2Token = ['tok', 'live', 'h2', '9988776655aabbcc'].join('_');
+  const awsSec = ['wJalrXUtnFEMI', 'K7MDENG', 'bPxRfiCYEXAMPLEKEY'].join('/');
+  const gcpKey = ['AIza', 'SyDemoKeyForTesting1234567890abcdef'].join('');
+  const h2AndEnvHar = JSON.stringify({
+    log: {
+      version: '1.2',
+      entries: [
+        {
+          request: {
+            method: 'GET',
+            httpVersion: 'h2',
+            url: `https://api.example.test/v2/account?access_token=${h2Token}&lang=en`,
+            headers: [
+              { name: ':method', value: 'GET' },
+              { name: ':path', value: `/v2/account?access_token=${h2Token}&lang=en` },
+              { name: 'x-trace-echo', value: `upstream=/v2/account?t=${h2Token}` }
+            ],
+            queryString: [{ name: 'access_token', value: h2Token }]
+          },
+          response: {
+            status: 200,
+            headers: [{ name: 'Content-Type', value: 'text/plain' }],
+            content: {
+              mimeType: 'text/plain',
+              text: [
+                `AWS_SECRET_ACCESS_KEY=${awsSec}`,
+                `GOOGLE_API_KEY=${gcpKey}`,
+                'CUSTOM_WEBHOOK_SECRET="whsec_demo_secret_value_12345"',
+                'MAX_TOKENS=4096',
+                'TOKEN_TTL=3600',
+                'SECRET_ROTATION_ENABLED=true'
+              ].join('\n')
+            }
+          }
+        }
+      ]
+    }
+  });
+
+  const scrubbed = scrubHarString(h2AndEnvHar);
+  assert.equal(scrubbed.har.includes(h2Token), false, 'HTTP/2 :path and duplicate custom header token must be scrubbed');
+  assert.equal(scrubbed.har.includes('wJalrXUtnFEMI'), false, 'AWS_SECRET_ACCESS_KEY env value must be scrubbed');
+  assert.equal(scrubbed.har.includes('AIzaSyDemoKeyForTesting'), false, 'Google API key must be scrubbed');
+  assert.equal(scrubbed.har.includes('whsec_demo_secret_value'), false, 'Quoted *SECRET env assignment must be scrubbed');
+  const parsed = JSON.parse(scrubbed.har);
+  const bodyText = parsed.log.entries[0].response.content.text;
+  assert.equal(bodyText.includes('MAX_TOKENS=4096'), true, 'Numeric config flag MAX_TOKENS must remain intact');
+  assert.equal(bodyText.includes('TOKEN_TTL=3600'), true, 'Numeric config flag TOKEN_TTL must remain intact');
+  assert.equal(bodyText.includes('SECRET_ROTATION_ENABLED=true'), true, 'Boolean config flag must remain intact');
 });
 
 test('UK NHS Number validator checks the weighted Modulo-11 digit and leaves timestamps and phone numbers alone', () => {

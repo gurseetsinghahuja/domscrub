@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "DOMScrub: Offline PII Redactor, Full Page Screenshot & PDF",
   "short_name": "DOMScrub",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "author": "Gurseet Singh",
   "homepage_url": "https://domscrub.com",
   "description": "Auto-blur IDs, IBANs, emails, and API keys offline. Capture full-page screenshots and smart page-break PDFs with zero tracking.",

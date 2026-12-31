@@ -69,6 +69,12 @@ const SECRET_RULES = Object.freeze([
     confidence: 0.99
   }),
   Object.freeze({
+    id: 'google-api-key',
+    label: 'Google API Key',
+    re: /(?<![A-Za-z0-9_-])(AIza[0-9A-Za-z_-]{35})(?![A-Za-z0-9_-])/g,
+    confidence: 0.99
+  }),
+  Object.freeze({
     id: 'slack-token',
     label: 'Slack Token',
     re: /(?<![A-Za-z0-9_-])(xox[baprs]-[0-9A-Za-z-]{16,})(?![A-Za-z0-9_-])/g,

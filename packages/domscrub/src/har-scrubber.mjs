@@ -78,6 +78,116 @@ const SENSITIVE_JSON_SUFFIX_RE = /(?:^|[_.-])(token|apikey|api_key|private_key|s
 const JSON_SECRET_FIELD_RE = /(\\*")(password|passwd|pwd|client_secret|access_token|refresh_token|id_token|api_key|apiKey|secret|session_token|auth_token)(\\*"\s*:\s*\\*")((?:\\.|[^"\\])+)(\\*")/gi;
 const FORM_PAIR_KEY_RE = /^[A-Za-z0-9_.\-[\]]{1,128}$/;
 
+const URL_HEADERS = new Set([
+  ':path',
+  'location',
+  'content-location',
+  'referer',
+  'referrer',
+  'x-original-url',
+  'x-rewrite-url',
+  'x-forwarded-uri',
+  'x-original-uri',
+  'x-invoke-path',
+  'x-invoke-query'
+]);
+
+const ENV_NON_SECRET_PREFIX_RE =
+  /^(?:max|min|num|count|total|enable|enabled|disable|disabled|use|allow|allowed|is|has|require|requires|enforce|validate|verify|check|log|show|hide|default)[_.-]/i;
+const ENV_NON_SECRET_SUFFIX_RE =
+  /(?:[_.-](?:count|counts|limit|limits|max|min|len|length|size|ttl|exp|expiry|expires|expires_in|age|timeout|interval|delay|enabled|disabled|required|optional|flag|bool|port|retries|retry|version|ver|alg|algorithm|type|mode|format|encoding|header|headers|field|param|name|names|label|url|uri|endpoint|host|domain|path|dir|directory|file|filename|status|state|scope|scopes|role|roles|hint))$/i;
+const ENV_SENSITIVE_SEGMENT_RE =
+  /(?:^|_)(?:secret|secrets|token|tokens|apikey|api_key|private_key|access_key|secret_key|signing_key|encryption_key|master_key|auth_key|service_role_key|service_key|client_secret|webhook_secret|jwt_secret|app_secret|session_secret|session_id|sid|password|passwd|pwd|passphrase|credential|credentials)(?:$|_)/;
+
+function isSensitiveEnvKey(rawKey, extraParamSet) {
+  if (typeof rawKey !== 'string' || !rawKey) return false;
+  const trimmed = rawKey.trim();
+  if (!/^[A-Za-z_][A-Za-z0-9_.-]{1,96}$/.test(trimmed)) return false;
+  if (ENV_NON_SECRET_PREFIX_RE.test(trimmed) || ENV_NON_SECRET_SUFFIX_RE.test(trimmed)) return false;
+  const lower = trimmed.toLowerCase();
+  if (extraParamSet && extraParamSet.has(lower)) return true;
+  const normalized = trimmed
+    .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
+    .toLowerCase()
+    .replace(/[.-]+/g, '_');
+  return ENV_SENSITIVE_SEGMENT_RE.test(normalized);
+}
+
+function isRedactedTokenLike(val) {
+  return (
+    typeof val === 'string' &&
+    (/\[REDACTED/i.test(val) || /^(?:REDACTED|SCRUBBED|\*{3,}|x{4,})$/i.test(val.trim()))
+  );
+}
+
+function recordKnownSecret(knownSecrets, rawVal) {
+  if (!knownSecrets || typeof rawVal !== 'string') return;
+  const clean = rawVal.trim();
+  if (clean.length < 8 || clean.length > 4096 || isRedactedTokenLike(clean)) return;
+  if (/^(?:true|false|null|undefined|application\/|text\/|https?:\/\/[^/?#@]+$)/i.test(clean)) return;
+  knownSecrets.add(clean);
+  const enc = encodeURIComponent(clean);
+  if (enc !== clean && enc.length >= 8) knownSecrets.add(enc);
+}
+
+function scrubEnvAndConfigLines(rawText, extraParamSet, knownSecrets) {
+  if (typeof rawText !== 'string' || (!rawText.includes('=') && !rawText.includes(':'))) {
+    return { text: rawText, count: 0 };
+  }
+  let count = 0;
+  const lines = rawText.split(/(\r?\n)/);
+  for (let i = 0; i < lines.length; i += 2) {
+    const line = lines[i];
+    if (!line || line.length > 8192) continue;
+    const eqMatch = /^(\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_.-]{1,96})\s*=\s*)(.+?)\s*$/.exec(line);
+    const yamlMatch =
+      !eqMatch && !/^\s*["'{[]/.test(line)
+        ? /^(\s*(?:-\s+)?([A-Za-z_][A-Za-z0-9_.-]{1,96})\s*:\s+)(.+?)\s*$/.exec(line)
+        : null;
+    const m = eqMatch || yamlMatch;
+    if (!m) continue;
+
+    const prefix = m[1];
+    const keyName = m[2];
+    if (!isSensitiveEnvKey(keyName, extraParamSet)) continue;
+
+    let rhs = m[3];
+    let commentSuffix = '';
+    const commentMatch = /^((?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^\s#"']+))(\s+#.*)$/.exec(rhs);
+    if (commentMatch) {
+      rhs = commentMatch[1];
+      commentSuffix = commentMatch[2];
+    }
+
+    let quote = '';
+    let inner = rhs.trim();
+    if (
+      (inner.startsWith('"') && inner.endsWith('"') && inner.length >= 2) ||
+      (inner.startsWith("'") && inner.endsWith("'") && inner.length >= 2)
+    ) {
+      quote = inner[0];
+      inner = inner.slice(1, -1);
+    }
+
+    const trimmedInner = inner.trim();
+    if (
+      trimmedInner.length < 6 ||
+      isRedactedTokenLike(trimmedInner) ||
+      /^(?:true|false|null|nil|none|undefined|yes|no|on|off|changeme|todo)$/i.test(trimmedInner) ||
+      /^[+-]?\d+(?:\.\d+)?$/.test(trimmedInner) ||
+      /^https?:\/\/[^/?#@\s]+\/?$/i.test(trimmedInner)
+    ) {
+      continue;
+    }
+
+    recordKnownSecret(knownSecrets, trimmedInner);
+    count++;
+    lines[i] = `${prefix}${quote}[REDACTED:SECRET]${quote}${commentSuffix}`;
+  }
+  if (count === 0) return { text: rawText, count: 0 };
+  return { text: lines.join(''), count };
+}
+
 function cloneDeep(obj) {
   try {
     return JSON.parse(JSON.stringify(obj));
@@ -162,6 +272,7 @@ function scrubQueryOrFormSegments(queryStr, options, extraParamSet, depth) {
     if (isAlreadyRedacted(decodedVal)) return segment;
 
     if (isSensitiveParamName(decodedKey, extraParamSet)) {
+      recordKnownSecret(options._knownSecrets, decodedVal);
       count++;
       return `${rawKey}=[REDACTED]`;
     }
@@ -246,6 +357,8 @@ export function scrubRawUrl(urlStr, options = {}, extraParamSet = null, depth = 
       const userinfo = authority.slice(0, atIdx);
       const hostPart = authority.slice(atIdx + 1);
       if (userinfo && !isAlreadyRedacted(userinfo)) {
+        const colonIdx = userinfo.indexOf(':');
+        recordKnownSecret(options._knownSecrets, colonIdx !== -1 ? userinfo.slice(colonIdx + 1) : userinfo);
         authority = `[REDACTED]@${hostPart}`;
         redactedCount++;
       }
@@ -324,6 +437,7 @@ function scrubParsedJsonValue(node, options, extraParamSet, depth) {
 
       if (options.scrubJsonFields !== false && isSensitiveJsonKey(k, extraParamSet) && typeof v === 'string' && v.length > 0) {
         if (!isAlreadyRedacted(v) && !v.includes('[REDACTED')) {
+          recordKnownSecret(options._knownSecrets, v);
           nextVal = '[REDACTED:SECRET]';
           count++;
         }
@@ -346,8 +460,13 @@ function scrubParsedJsonValue(node, options, extraParamSet, depth) {
   return { value: node, count: 0 };
 }
 
-function scrubRegexAndText(rawText, options) {
+function scrubRegexAndText(rawText, options, extraParamSet = null) {
   const primary = redactTextWithStats(rawText, options);
+  if (Array.isArray(primary.matches)) {
+    for (const m of primary.matches) {
+      if (m && m.category === 'secret') recordKnownSecret(options?._knownSecrets, m.value);
+    }
+  }
   let text = primary.text;
   let count = primary.count;
 
@@ -357,9 +476,18 @@ function scrubRegexAndText(rawText, options) {
       if (!secretVal || isAlreadyRedacted(secretVal) || secretVal.includes('[REDACTED')) {
         return full;
       }
+      recordKnownSecret(options?._knownSecrets, secretVal);
       count++;
       return `${q1}${keyName}${colonQuote}[REDACTED:SECRET]${qEnd}`;
     });
+  }
+
+  if (options.scrubJsonFields !== false && (text.includes('=') || text.includes(':'))) {
+    const envRes = scrubEnvAndConfigLines(text, extraParamSet, options?._knownSecrets);
+    if (envRes.count > 0) {
+      text = envRes.text;
+      count += envRes.count;
+    }
   }
 
   return { text, count };
@@ -407,7 +535,7 @@ function scrubStructuredOrText(rawText, options, extraParamSet, depth = 0) {
     }
   }
 
-  const direct = scrubRegexAndText(rawText, options);
+  const direct = scrubRegexAndText(rawText, options, extraParamSet);
   if (direct.count > 0) {
     return direct;
   }
@@ -489,6 +617,9 @@ export function scrubHarObject(harJson, options = {}) {
     ? new Set(options.sensitiveParams.map((p) => String(p).toLowerCase().trim()))
     : null;
 
+  const knownSecrets = new Set();
+  const internalOptions = { ...options, _knownSecrets: knownSecrets };
+
   const entries = Array.isArray(har?.log?.entries) ? har.log.entries : [];
 
   function scrubHeaders(headers) {
@@ -500,13 +631,30 @@ export function scrubHarObject(harJson, options = {}) {
       if (!val || isAlreadyRedacted(val)) continue;
 
       if (SENSITIVE_HEADERS.has(lower) || (extraHeaderSet && extraHeaderSet.has(lower))) {
+        if (lower === 'authorization' || lower === 'proxy-authorization') {
+          const authParts = val.trim().split(/\s+/);
+          recordKnownSecret(knownSecrets, authParts.length > 1 ? authParts.slice(1).join(' ') : val);
+        } else if (lower === 'cookie' || lower === 'set-cookie') {
+          for (const seg of val.split(';')) {
+            const eq = seg.indexOf('=');
+            if (eq > 0) {
+              const ckKey = seg.slice(0, eq).trim().toLowerCase();
+              const ckVal = seg.slice(eq + 1).trim();
+              if (!['path', 'domain', 'expires', 'max-age', 'samesite'].includes(ckKey)) {
+                recordKnownSecret(knownSecrets, ckVal);
+              }
+            }
+          }
+        } else {
+          recordKnownSecret(knownSecrets, val);
+        }
         h.value = '[REDACTED]';
         stats.headersRedacted++;
         continue;
       }
 
-      if (lower === 'location' || lower === 'referer' || lower === 'referrer') {
-        const urlRes = scrubRawUrl(val, options, extraParamSet);
+      if (URL_HEADERS.has(lower)) {
+        const urlRes = scrubRawUrl(val, internalOptions, extraParamSet);
         if (urlRes.redactedCount > 0) {
           h.value = urlRes.url;
           stats.headersRedacted++;
@@ -514,7 +662,7 @@ export function scrubHarObject(harJson, options = {}) {
         }
       }
 
-      const inlineScan = scrubStructuredOrText(val, options, extraParamSet, 0);
+      const inlineScan = scrubStructuredOrText(val, internalOptions, extraParamSet, 0);
       if (inlineScan.count > 0) {
         h.value = inlineScan.text;
         stats.headersRedacted++;
@@ -527,6 +675,7 @@ export function scrubHarObject(harJson, options = {}) {
     for (const c of cookies) {
       if (!c || typeof c !== 'object') continue;
       if (typeof c.value === 'string' && c.value.length > 0 && !isAlreadyRedacted(c.value)) {
+        recordKnownSecret(knownSecrets, c.value);
         c.value = '[REDACTED]';
         stats.cookiesRedacted++;
       }
@@ -543,7 +692,7 @@ export function scrubHarObject(harJson, options = {}) {
 
       let urlParamCount = 0;
       if (typeof req.url === 'string') {
-        const scrubbedUrl = scrubRawUrl(req.url, options, extraParamSet);
+        const scrubbedUrl = scrubRawUrl(req.url, internalOptions, extraParamSet);
         req.url = scrubbedUrl.url;
         urlParamCount = scrubbedUrl.redactedCount;
       }
@@ -556,10 +705,11 @@ export function scrubHarObject(harJson, options = {}) {
           if (!qVal || isAlreadyRedacted(qVal)) continue;
 
           if (isSensitiveParamName(q.name, extraParamSet)) {
+            recordKnownSecret(knownSecrets, qVal);
             q.value = '[REDACTED]';
             qsParamCount++;
           } else {
-            const qScan = scrubStructuredOrText(qVal, options, extraParamSet, 1);
+            const qScan = scrubStructuredOrText(qVal, internalOptions, extraParamSet, 1);
             if (qScan.count > 0) {
               q.value = qScan.text;
               qsParamCount += qScan.count;
@@ -572,7 +722,7 @@ export function scrubHarObject(harJson, options = {}) {
 
       if (req.postData && typeof req.postData === 'object') {
         if (typeof req.postData.text === 'string' && req.postData.text.length > 0) {
-          const scrubbedPost = scrubBodyString(req.postData.text, options, extraParamSet, req.postData.mimeType);
+          const scrubbedPost = scrubBodyString(req.postData.text, internalOptions, extraParamSet, req.postData.mimeType);
           req.postData.text = scrubbedPost.text;
           stats.bodyMatchesRedacted += scrubbedPost.count;
         }
@@ -584,10 +734,11 @@ export function scrubHarObject(harJson, options = {}) {
             if (!pVal || isAlreadyRedacted(pVal)) continue;
 
             if (typeof p.name === 'string' && isSensitiveParamName(p.name, extraParamSet)) {
+              recordKnownSecret(knownSecrets, pVal);
               p.value = '[REDACTED]';
               stats.bodyMatchesRedacted++;
             } else {
-              const pScan = scrubBodyString(pVal, options, extraParamSet, req.postData.mimeType);
+              const pScan = scrubBodyString(pVal, internalOptions, extraParamSet, req.postData.mimeType);
               if (pScan.count > 0) {
                 p.value = pScan.text;
                 stats.bodyMatchesRedacted += pScan.count;
@@ -604,7 +755,7 @@ export function scrubHarObject(harJson, options = {}) {
       scrubCookies(res.cookies);
 
       if (typeof res.redirectURL === 'string' && res.redirectURL.length > 0) {
-        const scrubbedRedirect = scrubRawUrl(res.redirectURL, options, extraParamSet);
+        const scrubbedRedirect = scrubRawUrl(res.redirectURL, internalOptions, extraParamSet);
         res.redirectURL = scrubbedRedirect.url;
         stats.queryParamsRedacted += scrubbedRedirect.redactedCount;
       }
@@ -614,7 +765,7 @@ export function scrubHarObject(harJson, options = {}) {
           if (isTextualMime(res.content.mimeType)) {
             const decoded = decodeBase64Text(res.content.text);
             if (decoded !== null) {
-              const scrubbedRes = scrubBodyString(decoded, options, extraParamSet, res.content.mimeType);
+              const scrubbedRes = scrubBodyString(decoded, internalOptions, extraParamSet, res.content.mimeType);
               if (scrubbedRes.count > 0) {
                 res.content.text = encodeBase64Text(scrubbedRes.text);
                 stats.bodyMatchesRedacted += scrubbedRes.count;
@@ -622,7 +773,7 @@ export function scrubHarObject(harJson, options = {}) {
             }
           }
         } else if (isTextualMime(res.content.mimeType)) {
-          const scrubbedRes = scrubBodyString(res.content.text, options, extraParamSet, res.content.mimeType);
+          const scrubbedRes = scrubBodyString(res.content.text, internalOptions, extraParamSet, res.content.mimeType);
           res.content.text = scrubbedRes.text;
           stats.bodyMatchesRedacted += scrubbedRes.count;
         }
@@ -637,14 +788,14 @@ export function scrubHarObject(harJson, options = {}) {
         if (wsMsg.opcode === 2) {
           const decodedFrame = decodeBase64Text(wsMsg.data);
           if (decodedFrame !== null) {
-            const scrubbedFrame = scrubBodyString(decodedFrame, options, extraParamSet, 'application/json');
+            const scrubbedFrame = scrubBodyString(decodedFrame, internalOptions, extraParamSet, 'application/json');
             if (scrubbedFrame.count > 0) {
               wsMsg.data = encodeBase64Text(scrubbedFrame.text);
               stats.bodyMatchesRedacted += scrubbedFrame.count;
             }
           }
         } else {
-          const scrubbedWs = scrubBodyString(wsMsg.data, options, extraParamSet, 'application/json');
+          const scrubbedWs = scrubBodyString(wsMsg.data, internalOptions, extraParamSet, 'application/json');
           if (scrubbedWs.count > 0) {
             wsMsg.data = scrubbedWs.text;
             stats.bodyMatchesRedacted += scrubbedWs.count;
@@ -652,6 +803,39 @@ export function scrubHarObject(harJson, options = {}) {
         }
       }
     }
+  }
+
+  if (knownSecrets.size > 0) {
+    const secretList = Array.from(knownSecrets).sort((a, b) => b.length - a.length);
+    const sweepNode = (node, inHeaders, depth) => {
+      if (!node || typeof node !== 'object' || depth > 48) return;
+      if (Array.isArray(node)) {
+        for (let i = 0; i < node.length; i++) sweepNode(node[i], inHeaders, depth + 1);
+        return;
+      }
+      for (const key of Object.keys(node)) {
+        const val = node[key];
+        const nextInHeaders = inHeaders || key === 'headers';
+        if (typeof val === 'string' && val.length >= 8 && !isAlreadyRedacted(val)) {
+          let nextStr = val;
+          let hit = false;
+          for (const sec of secretList) {
+            if (nextStr.includes(sec)) {
+              nextStr = nextStr.split(sec).join('[REDACTED]');
+              hit = true;
+            }
+          }
+          if (hit) {
+            node[key] = nextStr;
+            if (nextInHeaders) stats.headersRedacted++;
+            else stats.bodyMatchesRedacted++;
+          }
+        } else if (val && typeof val === 'object') {
+          sweepNode(val, nextInHeaders, depth + 1);
+        }
+      }
+    };
+    sweepNode(har, false, 0);
   }
 
   return { har, stats };

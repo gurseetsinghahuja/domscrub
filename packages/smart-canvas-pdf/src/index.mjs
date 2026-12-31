@@ -480,6 +480,7 @@ export function sanitizePdfMetadataText(text) {
     /\bsk-(?:proj-|svcacct-)?[A-Za-z0-9_-]{16,}\b/g,
     /\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})\b/g,
     /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/g,
+    /\bAIza[0-9A-Za-z_-]{35}\b/g,
     /\bxox[baprs]-[0-9A-Za-z-]{10,}\b/g,
     /\beyJ[A-Za-z0-9_-]{4,}\.eyJ[A-Za-z0-9_-]{4,}(?:\.[A-Za-z0-9_-]{4,})?/g,
     /\b(?:Bearer|Basic|Token)[ \t]+[A-Za-z0-9._~+/=-]{8,}/gi
@@ -627,9 +628,9 @@ export function sanitizePdfMetadataText(text) {
     }
   }
 
-  // 12. Japanese MyNumber (12 digits, Weighted MOD-11)
+  // 12. Japanese MyNumber (12 digits, Weighted MOD-11; ungrouped requires nearby MyNumber label)
   const jpRx =
-    /(?<![A-Za-z]{2}\d{2}[ -])(?<!\d[ -])(?<![A-Za-z0-9-])(\d{4}(?: \d{4} \d{4}|-\d{4}-\d{4}|\d{8}))(?![A-Za-z0-9-])(?![ -]\d)/g;
+    /(?<![A-Za-z]{2}\d{2}[ -])(?<!\d[ -])(?<![A-Za-z0-9-])(\d{4} \d{4} \d{4}|\d{4}-\d{4}-\d{4}|(?<=(?:\bMy[ _-]?Number\b|\u30de\u30a4\u30ca\u30f3\u30d0\u30fc|\u500b\u4eba\u756a\u53f7)[^\d\n]{0,24})\d{12})(?![A-Za-z0-9-])(?![ -]\d)/gi;
   let jpm;
   while ((jpm = jpRx.exec(src)) !== null) {
     const start = jpm.index;
