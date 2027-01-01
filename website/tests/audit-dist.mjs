@@ -14,6 +14,19 @@ const EXPECTED_ROUTES = [
   { relFile: 'playground/index.html', canonical: 'https://domscrub.com/playground/' },
   { relFile: 'chromium/index.html', canonical: 'https://domscrub.com/chromium/' },
   { relFile: 'docs/index.html', canonical: 'https://domscrub.com/docs/' },
+  { relFile: 'blog/index.html', canonical: 'https://domscrub.com/blog/' },
+  {
+    relFile: 'blog/pre-raster-dom-pii-redaction-vs-ocr/index.html',
+    canonical: 'https://domscrub.com/blog/pre-raster-dom-pii-redaction-vs-ocr/',
+  },
+  {
+    relFile: 'blog/sanitize-har-files-before-sharing/index.html',
+    canonical: 'https://domscrub.com/blog/sanitize-har-files-before-sharing/',
+  },
+  {
+    relFile: 'blog/strip-exif-gps-metadata-losslessly/index.html',
+    canonical: 'https://domscrub.com/blog/strip-exif-gps-metadata-losslessly/',
+  },
   { relFile: 'about/index.html', canonical: 'https://domscrub.com/about/' },
   { relFile: 'privacy/index.html', canonical: 'https://domscrub.com/privacy/' },
 ];
@@ -163,8 +176,8 @@ const indexNowDry = await indexNowModule.submitIndexNow({
   skipLiveCheck: true,
 });
 assert(
-  indexNowDry.status === 'dry_run' && indexNowDry.counts.total === 10,
-  `IndexNow dry-run must queue all 8 canonical HTML routes + llms.txt + llms-full.txt (got ${indexNowDry.counts.total})`
+  indexNowDry.status === 'dry_run' && indexNowDry.counts.total === EXPECTED_ROUTES.length + 2,
+  `IndexNow dry-run must queue all ${EXPECTED_ROUTES.length} canonical HTML routes + llms.txt + llms-full.txt (got ${indexNowDry.counts.total})`
 );
 
 const llmsPath = path.join(distDir, 'llms.txt');
@@ -469,6 +482,12 @@ for (const htmlPath of htmlFiles) {
             html.includes('LUT University'),
           '[about/index.html] Missing verified founder attribution (Gurseet Singh, BSc in Industrial Engineering and Management, LUT University)'
         );
+      }
+
+      if (rel === 'blog/index.html') {
+        assert(types.includes('Blog'), '[blog/index.html] JSON-LD missing Blog schema');
+      } else if (rel.startsWith('blog/')) {
+        assert(types.includes('BlogPosting'), `[${rel}] JSON-LD missing BlogPosting schema`);
       }
     }
   }

@@ -1,0 +1,147 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+
+const articleSchema = {
+  '@type': 'BlogPosting',
+  '@id': 'https://domscrub.com/blog/pre-raster-dom-pii-redaction-vs-ocr/#article',
+  mainEntityOfPage: 'https://domscrub.com/blog/pre-raster-dom-pii-redaction-vs-ocr/',
+  headline: 'How We Built a Sub-5ms Pre-Raster DOM PII Redactor and Lossless Smart-Break PDF 1.4 Engine',
+  description:
+    'Why sub-5ms Range.getClientRects() geometry and 12 check-digit suites beat post-capture Wasm OCR for browser screenshot and Smart PDF PII redaction.',
+  datePublished: '2027-01-01',
+  dateModified: '2027-01-01',
+  author: { '@id': 'https://domscrub.com/about/#gurseet-singh' },
+  publisher: { '@id': 'https://domscrub.com/#organization' },
+  about: { '@id': 'https://domscrub.com/#software' },
+  url: 'https://domscrub.com/blog/pre-raster-dom-pii-redaction-vs-ocr/',
+};
+---
+<BaseLayout
+  title="Pre-Raster DOM PII Redaction vs OCR in Browsers | DOMScrub"
+  description="Why sub-5ms Range.getClientRects() geometry and 12 check-digit suites beat post-capture Wasm OCR for browser screenshot and Smart PDF PII redaction."
+  canonicalPath="/blog/pre-raster-dom-pii-redaction-vs-ocr/"
+  ogType="article"
+  extraSchemas={[articleSchema]}
+>
+  <article class="blog-article">
+    <header class="blog-article-header">
+      <nav aria-label="Breadcrumb" class="blog-breadcrumb">
+        <a href="/blog/">Engineering Blog</a>
+        <span aria-hidden="true">/</span>
+        <span>Browser Architecture</span>
+      </nav>
+      <h1>How We Built a Sub-5ms Pre-Raster DOM PII Redactor and Lossless Smart-Break PDF 1.4 Engine</h1>
+      <div class="blog-byline">
+        <span>By <a href="/about/">Gurseet Singh</a></span>
+        <span>·</span>
+        <time datetime="2027-01-01">January 1, 2027</time>
+        <span>·</span>
+        <span>6 min read</span>
+      </div>
+    </header>
+
+    <div class="blog-prose">
+      <p>
+        Developers, QA engineers, and students paste full-page screenshots into AI chats and public bug trackers dozens of times a week. Those captures routinely contain live session tokens, bank IBANs, national identity codes, or customer email addresses sitting inside sticky headers, billing tables, and debug drawers.
+      </p>
+      <p>
+        Existing redaction tools typically take one of two paths. Cloud redactors upload raw images to an external API, trading one data leak for another. Local OCR extensions flatten the webpage into a bitmap first and run heavyweight WebAssembly character recognition afterward, spending 600 ms to 3,000 ms while misreading dense monospace fonts and blurring harmless order numbers.
+      </p>
+      <p>
+        Because a Manifest V3 capture script or Playwright test executes while the live document still exists in memory, optical character recognition is unnecessary. In DOMScrub, querying the browser layout engine directly yields exact sub-pixel redaction coordinates in under five milliseconds with zero external dependencies.
+      </p>
+
+      <h2 id="pre-raster-geometry">1. Sub-5ms Pre-Raster Geometry With <code>Range.getClientRects()</code></h2>
+      <p>
+        Before scrolling or rasterizing a tab, DOMScrub traverses visible text nodes across Light DOM, open Shadow DOM roots, inline <code>&lt;svg&gt;&lt;text&gt;</code> labels, and sensitive form controls such as password inputs or autofilled payment fields. Nodes hidden via <code>display: none</code>, <code>visibility: hidden</code>, or zero-area bounding boxes are skipped immediately.
+      </p>
+      <p>
+        When a text node contains a verified match at character offsets <code>[start, end)</code>, creating a DOM <code>Range</code> over just that substring lets Blink and Gecko compute exact client rectangles for every wrapped line fragment without mutating page styles or injecting wrapper elements that could trigger layout shifts.
+      </p>
+
+      <div class="code-header" id="code-dom-range">
+        <span>Exact Substring Bounding Boxes Across Line Wraps</span>
+      </div>
+      <pre role="region" aria-labelledby="code-dom-range" tabindex="0"><code>function measureMatchRects(textNode, startOffset, endOffset) &#123;
+  const range = textNode.ownerDocument.createRange();
+  range.setStart(textNode, startOffset);
+  range.setEnd(textNode, endOffset);
+  return Array.from(range.getClientRects()).filter(
+    (rect) =&gt; rect.width &gt; 0.5 &amp;&amp; rect.height &gt; 0.5
+  );
+&#125;</code></pre>
+
+      <h2 id="checksum-verification">2. Eliminating False Positives With 12 Check-Digit Suites</h2>
+      <p>
+        Pure regular expressions fail in production dashboards because 10-digit Unix timestamps, CSS pixel values, commit hashes, and invoice references look identical to national IDs or account numbers. DOMScrub treats regular expressions strictly as candidate tokenizers and requires every numeric identifier to pass its official check-digit proof before placing a redaction box.
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Identifier Family</th>
+              <th>Verification Algorithm</th>
+              <th>False-Positive Guard</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Bank IBANs (ISO 13616)</td>
+              <td>Country length registry + piecewise MOD-97 (<code>=== 1</code>)</td>
+              <td>Rejects random alphanumeric codes and wrong country lengths</td>
+            </tr>
+            <tr>
+              <td>Payment Cards</td>
+              <td>IIN prefix table (13 to 19 digits) + Luhn MOD-10</td>
+              <td>Ignores inner digits of malformed IBANs and order IDs</td>
+            </tr>
+            <tr>
+              <td>National &amp; Healthcare IDs (9 countries)</td>
+              <td>MOD-31 (FI), MOD-97 (FR), Verhoeff D5 (IN), ISO 7064 (DE), Luhn (SE), MOD-11 (BR, JP, GB), bounds (US)</td>
+              <td>Verifies exact date bounds, dihedral permutations, and weighted remainders</td>
+            </tr>
+            <tr>
+              <td>JWTs &amp; Cloud API Keys</td>
+              <td>Base64URL JOSE header <code>JSON.parse</code> + strict provider prefixes</td>
+              <td>Avoids blurring Git commit SHAs, UUIDs, and minified bundle names</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>
+        You can test near-miss rejection interactively in our offline <a href="/playground/">Checksum &amp; Smart-PDF Playground</a>, where flipping a single digit in a valid Finnish HETU, Indian Aadhaar, or UK NHS Number drops the match immediately into the rejected near-miss log.
+      </p>
+
+      <h2 id="irreversible-redaction">3. Depix-Resistant Pixelation vs Reversible Blur</h2>
+      <p>
+        Gaussian blur and fine-grained linear averaging preserve recoverable spatial frequency information, allowing linear deconvolution tools like Depix to reconstruct redacted passwords and numbers from screenshots. DOMScrub clamps mosaic cells to a minimum coarse grid and quantizes each block's averaged RGB channels onto coarse 16-level steps (or writes solid opaque blackout rectangles) directly into the exported bitmap.
+      </p>
+
+      <h2 id="smart-pdf-pagination">4. Lossless <code>/FlateDecode</code> PDF 1.4 With Whitespace Page Breaks</h2>
+      <p>
+        Standard client-side PDF libraries bundle hundreds of kilobytes of code, encode crisp UI text as lossy JPEG, and slice tall canvases at rigid A4 millimeter intervals that cut sentences horizontally in half. We built <a href="https://www.npmjs.com/package/smart-canvas-pdf" rel="noopener noreferrer">smart-canvas-pdf</a> in 15 KB of dependency-free JavaScript to solve both flaws.
+      </p>
+      <p>
+        Around each candidate A4 or Letter page boundary, the pagination scanner computes a trimmed root-mean-square of horizontal neighbor pixel deltas across every scanline. Trimming extreme top-percentile jumps ignores 1px vertical sidebar borders in 3-pane dark-mode apps so inter-paragraph whitespace gutters still score near zero variance.
+      </p>
+      <p>
+        For lossless sharpness, each page slice applies PNG <code>Up</code> scanline prediction (<code>filter byte = 2</code>, subtracting each RGB row from the row above it) and pipes the buffer through the browser's built-in <code>new CompressionStream('deflate')</code> API. The resulting RFC 1950 zlib stream embeds straight into a binary <code>%PDF-1.4</code> XObject using <code>/Filter /FlateDecode</code> and <code>/Predictor 12</code>.
+      </p>
+
+      <h2 id="try-or-contribute">5. Try It Offline or Ship a Country Validator PR</h2>
+      <p>
+        The complete architecture runs under browser-enforced <code>connect-src 'none'</code> across Chrome, Firefox, Microsoft Edge, Brave, and Pure Chromium, alongside our <a href="/docs/">npm SDK, Playwright fixture, and GitHub Action</a>. If your country's national or tax identifier is not yet in our 12-validator registry, check the open Good First Issues on GitHub to add a self-contained 30-line validator module.
+      </p>
+    </div>
+
+    <footer class="blog-article-footer">
+      <div class="hero-actions">
+        <a href="/playground/" class="btn btn-primary btn-sm">Test Checksums &amp; PDF Pagination Live</a>
+        <a href="/blog/sanitize-har-files-before-sharing/" class="btn btn-secondary btn-sm">Next: Sanitize HAR Logs Offline</a>
+        <a href="/blog/" class="btn btn-secondary btn-sm">Back to All Guides</a>
+      </div>
+    </footer>
+  </article>
+</BaseLayout>

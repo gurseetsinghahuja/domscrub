@@ -80,6 +80,7 @@ const organizationSchema = {
   founder: { '@id': 'https://domscrub.com/about/#gurseet-singh' },
   sameAs: [
     'https://github.com/gurseetsinghahuja/domscrub',
+    'https://www.linkedin.com/company/domscrub/',
     'https://chromewebstore.google.com/detail/ilgbdeeccnhphhoecbmahgcfliopmjfa',
     'https://addons.mozilla.org/en-US/firefox/addon/domscrub/',
     'https://microsoftedge.microsoft.com/addons/detail/lfaamhomnjclnplipifbnfglhbhlhjcl',
@@ -136,6 +137,7 @@ const navItems = [
   { href: '/playground/', label: 'Playground' },
   { href: '/chromium/', label: 'Pure Chromium' },
   { href: '/docs/', label: 'Docs & SDK' },
+  { href: '/blog/', label: 'Blog' },
   { href: '/about/', label: 'About' },
 ];
 ---
@@ -226,7 +228,14 @@ const navItems = [
           {navItems.map((item) => (
             <a
               href={item.href}
-              class:list={['nav-link', { 'is-active': trailingPath === item.href }]}
+              class:list={[
+                'nav-link',
+                {
+                  'is-active':
+                    trailingPath === item.href ||
+                    (item.href === '/blog/' && trailingPath.startsWith('/blog/')),
+                },
+              ]}
             >
               {item.label}
             </a>
@@ -377,6 +386,7 @@ const navItems = [
           <div>
             <div class="footer-title">Governance &amp; Discovery</div>
             <ul class="footer-list">
+              <li><a href="/blog/">Engineering Blog</a></li>
               <li><a href="/about/">About Gurseet Singh</a></li>
               <li><a href="/privacy/">Zero-Telemetry Privacy Policy</a></li>
               <li><a href="/llms.txt">LLMs.txt Summary</a></li>

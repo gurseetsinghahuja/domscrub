@@ -1,0 +1,101 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+
+const articleSchema = {
+  '@type': 'BlogPosting',
+  '@id': 'https://domscrub.com/blog/strip-exif-gps-metadata-losslessly/#article',
+  mainEntityOfPage: 'https://domscrub.com/blog/strip-exif-gps-metadata-losslessly/',
+  headline: 'Lossless Binary EXIF GPS and Post-EOI Trailer Stripping in Vanilla JavaScript',
+  description:
+    'Strip JPEG APP1 0x8825 GPS tags, post-EOI trailer data, and PNG eXIf chunks in the browser using Uint8Array byte surgery with zero pixel re-encoding.',
+  datePublished: '2027-01-01',
+  dateModified: '2027-01-01',
+  author: { '@id': 'https://domscrub.com/about/#gurseet-singh' },
+  publisher: { '@id': 'https://domscrub.com/#organization' },
+  about: { '@id': 'https://domscrub.com/#software' },
+  url: 'https://domscrub.com/blog/strip-exif-gps-metadata-losslessly/',
+};
+---
+<BaseLayout
+  title="Lossless Binary EXIF & GPS Stripping in JavaScript | DOMScrub"
+  description="Strip JPEG APP1 0x8825 GPS tags, post-EOI trailer data, and PNG eXIf chunks in the browser using Uint8Array byte surgery with zero pixel re-encoding."
+  canonicalPath="/blog/strip-exif-gps-metadata-losslessly/"
+  ogType="article"
+  extraSchemas={[articleSchema]}
+>
+  <article class="blog-article">
+    <header class="blog-article-header">
+      <nav aria-label="Breadcrumb" class="blog-breadcrumb">
+        <a href="/blog/">Engineering Blog</a>
+        <span aria-hidden="true">/</span>
+        <span>Binary Formats</span>
+      </nav>
+      <h1>Lossless Binary EXIF GPS and Post-EOI Trailer Stripping in Vanilla JavaScript</h1>
+      <div class="blog-byline">
+        <span>By <a href="/about/">Gurseet Singh</a></span>
+        <span>·</span>
+        <time datetime="2027-01-01">January 1, 2027</time>
+        <span>·</span>
+        <span>5 min read</span>
+      </div>
+    </header>
+
+    <div class="blog-prose">
+      <p>
+        Smartphone photos attached to bug reports, marketplace listings, or forum posts routinely embed sub-meter home or office coordinates inside TIFF tag <code>0x8825</code> (<code>GPSInfoIFDPointer</code>), alongside device serial numbers, owner names, and capture timestamps.
+      </p>
+      <p>
+        Most browser-based metadata cleaners remove EXIF tags by drawing the image onto an HTML <code>&lt;canvas&gt;</code> and calling <code>canvas.toBlob('image/jpeg', 0.92)</code>. That shortcut decompresses and re-quantizes every DCT macroblock, introducing generational JPEG compression artifacts, discarding wide-gamut ICC color profiles, and inflating PNG file sizes.
+      </p>
+
+      <h2 id="jpeg-marker-surgery">1. Byte-Level JPEG Marker Surgery Without Re-Encoding Pixels</h2>
+      <p>
+        A JPEG bitstream begins with Start of Image (<code>0xFFD8</code>), followed by length-prefixed metadata and table segments leading up to Start of Scan (<code>0xFFDA</code>), where the compressed Huffman entropy-coded pixel data lives until End of Image (<code>0xFFD9</code>). Because metadata segments sit cleanly outside the entropy stream, we can excise them in memory using raw <code>Uint8Array</code> slices while keeping every compressed pixel byte identical.
+      </p>
+      <p>
+        Before stripping, DOMScrub parses the big-endian (<code>0x4D4D</code>) or little-endian (<code>0x4949</code>) TIFF header inside <code>APP1</code> (<code>0xFFE1</code>) segments, including non-standard sixth-byte padding variants such as <code>Exif\0\xFF</code>, and walks IFD0 entries to report whether live <code>0x8825</code> GPS tags are present.
+      </p>
+
+      <h2 id="acropalypse-trailers">2. Truncating Post-SOS Comments and Post-EOI Acropalypse Trailers</h2>
+      <p>
+        Removing <code>APP1</code> (Exif and XMP), <code>APP13</code> (IPTC Photoshop metadata), and <code>COM</code> (<code>0xFFFE</code>) segments before <code>SOS</code> is not enough on its own. Two subtle binary edge cases still leak sensitive bytes in real-world files:
+      </p>
+      <ul>
+        <li>
+          <strong>Post-SOS comment markers:</strong> Valid JPEG streams can embed <code>0xFFFE</code> comment segments after entropy scans (distinguished from byte-stuffed <code>0xFF00</code> entropy sequences and <code>0xFFD0</code> to <code>0xFFD7</code> restart markers).
+        </li>
+        <li>
+          <strong>Post-EOI trailer data (Acropalypse class):</strong> Cropped screenshots or poorly truncated writes that overwrite a buffer in place without truncating file length leave original uncropped image bytes sitting past the first <code>0xFFD9</code> End-of-Image marker. DOMScrub halts copying immediately after writing the valid <code>0xFFD9</code> marker, dropping trailing bytes completely.
+        </li>
+      </ul>
+
+      <h2 id="png-chunk-filtering">3. PNG Chunk Filtering (<code>eXIf</code>, <code>tEXt</code>, <code>zTXt</code>, <code>iTXt</code>)</h2>
+      <p>
+        PNG files store data as a sequence of 4-byte length, 4-byte ASCII chunk type, payload, and 4-byte CRC-32 records after the 8-byte <code>89 50 4E 47 0D 0A 1A 0A</code> signature. DOMScrub preserves critical image chunks (<code>IHDR</code>, <code>PLTE</code>, <code>IDAT</code>, <code>IEND</code>, and color-rendering chunks) while excising ancillary metadata chunks (<code>eXIf</code>, <code>tEXt</code>, <code>zTXt</code>, <code>iTXt</code>, and <code>tIME</code>) with zero pixel recompression.
+      </p>
+
+      <div class="code-header" id="code-exif-sdk">
+        <span>Lossless EXIF &amp; GPS Removal in Browser, CLI, or CI</span>
+      </div>
+      <pre role="region" aria-labelledby="code-exif-sdk" tabindex="0"><code># Strip GPS &amp; EXIF losslessly from terminal
+npx domscrub exif photo.jpg --out photo.clean.jpg
+
+# Zero-dependency Uint8Array API (Browser &amp; Node 20+)
+import &#123; inspectImageMetadata, stripImageMetadata &#125; from 'domscrub/exif';
+const report = inspectImageMetadata(rawBytes);
+const &#123; bytes: cleanBytes &#125; = stripImageMetadata(rawBytes);</code></pre>
+
+      <p>
+        Test any JPEG or PNG locally right now in our <a href="/exif-stripper/">Offline Binary EXIF &amp; GPS Stripper</a>, where a synthetic GPS test fixture lets you verify byte-exact lossless stripping without uploading a single byte over the network.
+      </p>
+    </div>
+
+    <footer class="blog-article-footer">
+      <div class="hero-actions">
+        <a href="/exif-stripper/" class="btn btn-primary btn-sm">Open Lossless EXIF &amp; GPS Stripper</a>
+        <a href="/blog/pre-raster-dom-pii-redaction-vs-ocr/" class="btn btn-secondary btn-sm">Read: Sub-5ms DOM PII Redaction</a>
+        <a href="/blog/" class="btn btn-secondary btn-sm">Back to All Guides</a>
+      </div>
+    </footer>
+  </article>
+</BaseLayout>

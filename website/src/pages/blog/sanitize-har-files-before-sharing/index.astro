@@ -1,0 +1,131 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+
+const articleSchema = {
+  '@type': 'BlogPosting',
+  '@id': 'https://domscrub.com/blog/sanitize-har-files-before-sharing/#article',
+  mainEntityOfPage: 'https://domscrub.com/blog/sanitize-har-files-before-sharing/',
+  headline: 'How to Sanitize Chrome, Firefox, and Edge HAR Files Before Sharing With Support or AI',
+  description:
+    'Learn every hidden credential vector inside Chrome and Firefox HAR logs, including HTTP/2 :path headers and WebSocket frames, and scrub them offline.',
+  datePublished: '2027-01-01',
+  dateModified: '2027-01-01',
+  author: { '@id': 'https://domscrub.com/about/#gurseet-singh' },
+  publisher: { '@id': 'https://domscrub.com/#organization' },
+  about: { '@id': 'https://domscrub.com/#software' },
+  url: 'https://domscrub.com/blog/sanitize-har-files-before-sharing/',
+};
+---
+<BaseLayout
+  title="How to Sanitize HAR Files Offline Before Sharing | DOMScrub"
+  description="Learn every hidden credential vector inside Chrome and Firefox HAR logs, including HTTP/2 :path headers and WebSocket frames, and scrub them offline."
+  canonicalPath="/blog/sanitize-har-files-before-sharing/"
+  ogType="article"
+  extraSchemas={[articleSchema]}
+>
+  <article class="blog-article">
+    <header class="blog-article-header">
+      <nav aria-label="Breadcrumb" class="blog-breadcrumb">
+        <a href="/blog/">Engineering Blog</a>
+        <span aria-hidden="true">/</span>
+        <span>Network Forensics</span>
+      </nav>
+      <h1>How to Sanitize Chrome, Firefox, and Edge HAR Files Before Sharing With Support or AI</h1>
+      <div class="blog-byline">
+        <span>By <a href="/about/">Gurseet Singh</a></span>
+        <span>·</span>
+        <time datetime="2027-01-01">January 1, 2027</time>
+        <span>·</span>
+        <span>6 min read</span>
+      </div>
+    </header>
+
+    <div class="blog-prose">
+      <p>
+        Whenever a production web app fails only for one logged-in customer, vendor support engineers and debugging prompts ask for an exported DevTools HTTP Archive (<code>.har</code>) file. Even though Chrome 130+ attempts to omit basic cookies on default exports, modern single-page apps scatter active credentials across at least seven other fields inside the same JSON file.
+      </p>
+      <p>
+        Anyone who obtains an unsanitized <code>.har</code> capture can frequently replay your active session immediately without knowing your password or passing multi-factor authentication. Understanding every location where tokens hide is essential before uploading a network trace to an external ticket or AI assistant.
+      </p>
+
+      <h2 id="seven-leak-vectors">1. Seven Places Where HAR Captures Still Leak Live Secrets</h2>
+      <p>
+        Simple search-and-replace scripts usually delete <code>Cookie</code> and <code>Authorization</code> headers and stop there. When we audited real-world OAuth, GraphQL, and HTTP/2 traces while building DOMScrub, credentials routinely survived in these overlooked fields:
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>HAR Path</th>
+              <th>Why Naive Scrubbers Miss It</th>
+              <th>DOMScrub Sanitization</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>HTTP/2 <code>:path</code> pseudo-header</td>
+              <td>Scrubbers redact <code>request.url</code> and <code>queryString[]</code> but leave <code>headers[{`{ name: ":path" }`}]</code> untouched</td>
+              <td>Parses and scrubs query parameters, userinfo, and OAuth fragments inside <code>:path</code> and custom URI headers</td>
+            </tr>
+            <tr>
+              <td><code>Referer</code> &amp; <code>response.redirectURL</code></td>
+              <td>Implicit OAuth callbacks leave <code>#access_token=...</code> or <code>?code=...</code> in redirect and referer URLs</td>
+              <td>Sanitizes both query strings and URL hash fragments across all URL-bearing headers</td>
+            </tr>
+            <tr>
+              <td>Base64 <code>response.content.text</code></td>
+              <td>Binary or compressed JSON responses set <code>encoding: "base64"</code>, hiding JWTs and national IDs from plain-text regexes</td>
+              <td>Decodes Base64 payloads in memory, scrubs structured JSON and check-digit PII, and re-encodes cleanly</td>
+            </tr>
+            <tr>
+              <td><code>_webSocketMessages[]</code></td>
+              <td>Realtime apps send bearer tokens inside initial WebSocket JSON frames (both text opcode 1 and binary Base64 opcode 2)</td>
+              <td>Inspects and scrubs both text and Base64-encoded WebSocket message payloads</td>
+            </tr>
+            <tr>
+              <td>URL-encoded &amp; multiline bodies</td>
+              <td><code>application/x-www-form-urlencoded</code> and plain-text config dumps encode <code>%40</code> emails or multiline keys</td>
+              <td>Preserves readable newlines and structure while replacing secret values in place</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="residual-value-sweep">2. Keeping Debugging Structure Intact With Residual Token Sweeps</h2>
+      <p>
+        Deleting entire headers or response bodies ruins a <code>.har</code> file for the engineer trying to diagnose a CORS failure, missing cookie flag, or malformed payload. A practical scrubber must preserve cookie names, header keys, HTTP status codes, and JSON property schemas while replacing only the sensitive values.
+      </p>
+      <p>
+        DOMScrub combines structural field matching with a second-pass residual secret sweep. Whenever a concrete token value is discovered inside <code>queryString</code>, <code>cookies</code>, or a JSON auth field, the scrubber records that exact secret string and sweeps every remaining header and payload in the archive so duplicate echoes in custom proxy headers like <code>x-upstream-uri</code> never slip through.
+      </p>
+
+      <h2 id="scrub-offline-workflow">3. Sanitize HAR Logs 100% Offline in Browser or CI</h2>
+      <p>
+        Never upload a raw <code>.har</code> file to a server-hosted web cleaner. You can scrub archives locally under browser-enforced <code>connect-src 'none'</code> using our <a href="/har-scrubber/">Offline HAR Sanitizer</a> (or the built-in File Scrubber inside the DOMScrub browser extension), or automate sanitization in Node 20+ and Git pre-commit hooks:
+      </p>
+
+      <div class="code-header" id="code-har-cli">
+        <span>Scrub HAR Traces From Terminal or Node SDK</span>
+      </div>
+      <pre role="region" aria-labelledby="code-har-cli" tabindex="0"><code># Zero-dependency CLI
+npx domscrub har session.har session.scrubbed.har
+
+# Programmatic ESM import
+import &#123; scrubHarString &#125; from 'domscrub/har';
+const &#123; har, stats &#125; = scrubHarString(rawHarText);</code></pre>
+
+      <p>
+        To prevent teammates from accidentally committing raw <code>.har</code> recordings into pull-request test fixtures, add <code>uses: gurseetsinghahuja/domscrub@v1</code> from our <a href="/docs/#github-action">GitHub Action guide</a> so leaked cookies and tokens fail CI before they land in public Git history.
+      </p>
+    </div>
+
+    <footer class="blog-article-footer">
+      <div class="hero-actions">
+        <a href="/har-scrubber/" class="btn btn-primary btn-sm">Open Offline HAR File Scrubber</a>
+        <a href="/blog/strip-exif-gps-metadata-losslessly/" class="btn btn-secondary btn-sm">Next: Lossless Binary EXIF GPS Stripping</a>
+        <a href="/blog/" class="btn btn-secondary btn-sm">Back to All Guides</a>
+      </div>
+    </footer>
+  </article>
+</BaseLayout>

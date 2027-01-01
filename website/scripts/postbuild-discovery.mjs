@@ -12,6 +12,10 @@ const routes = [
   { path: '/playground/', priority: '0.9', changefreq: 'weekly' },
   { path: '/chromium/', priority: '0.8', changefreq: 'monthly' },
   { path: '/docs/', priority: '0.9', changefreq: 'weekly' },
+  { path: '/blog/', priority: '0.8', changefreq: 'weekly' },
+  { path: '/blog/pre-raster-dom-pii-redaction-vs-ocr/', priority: '0.8', changefreq: 'monthly' },
+  { path: '/blog/sanitize-har-files-before-sharing/', priority: '0.8', changefreq: 'monthly' },
+  { path: '/blog/strip-exif-gps-metadata-losslessly/', priority: '0.8', changefreq: 'monthly' },
   { path: '/about/', priority: '0.7', changefreq: 'monthly' },
   { path: '/privacy/', priority: '0.7', changefreq: 'monthly' },
 ];

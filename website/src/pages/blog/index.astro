@@ -1,0 +1,113 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+const posts = [
+  {
+    slug: 'pre-raster-dom-pii-redaction-vs-ocr',
+    title: 'How We Built a Sub-5ms Pre-Raster DOM PII Redactor and Lossless Smart-Break PDF 1.4 Engine',
+    summary:
+      'Why live Range.getClientRects() layout geometry, 12 check-digit verification suites, and Web Streams Predictor 12 FlateDecode outperform post-capture OCR and lossy JPEG PDF helpers.',
+    datePublished: '2027-01-01',
+    readingTime: '6 min read',
+    category: 'Browser Architecture',
+    toolHref: '/playground/',
+    toolLabel: 'Open Checksum & PDF Sandbox',
+  },
+  {
+    slug: 'sanitize-har-files-before-sharing',
+    title: 'How to Sanitize Chrome, Firefox, and Edge HAR Files Before Sharing With Support or AI',
+    summary:
+      'A forensic walkthrough of hidden credential vectors inside HTTP Archive logs, including HTTP/2 :path pseudo-headers, Base64 payloads, OAuth fragments, and binary WebSocket frames.',
+    datePublished: '2027-01-01',
+    readingTime: '6 min read',
+    category: 'Network Forensics',
+    toolHref: '/har-scrubber/',
+    toolLabel: 'Open Offline HAR Scrubber',
+  },
+  {
+    slug: 'strip-exif-gps-metadata-losslessly',
+    title: 'Lossless Binary EXIF GPS and Post-EOI Trailer Stripping in Vanilla JavaScript',
+    summary:
+      'How Uint8Array marker surgery removes JPEG APP1 0x8825 GPS coordinates, post-SOS comments, post-EOI Acropalypse trailers, and PNG eXIf chunks without re-encoding a single pixel.',
+    datePublished: '2027-01-01',
+    readingTime: '5 min read',
+    category: 'Binary Formats',
+    toolHref: '/exif-stripper/',
+    toolLabel: 'Open Lossless EXIF Stripper',
+  },
+];
+
+const blogSchema = {
+  '@type': 'Blog',
+  '@id': 'https://domscrub.com/blog/#blog',
+  url: 'https://domscrub.com/blog/',
+  name: 'DOMScrub Engineering Blog',
+  description:
+    'Technical guides on pre-raster DOM PII redaction, HTTP Archive sanitization, lossless binary EXIF GPS removal, and PDF 1.4 generation.',
+  author: { '@id': 'https://domscrub.com/about/#gurseet-singh' },
+  publisher: { '@id': 'https://domscrub.com/#organization' },
+  blogPost: posts.map((p) => ({
+    '@type': 'BlogPosting',
+    headline: p.title,
+    url: `https://domscrub.com/blog/${p.slug}/`,
+    datePublished: p.datePublished,
+    author: { '@id': 'https://domscrub.com/about/#gurseet-singh' },
+  })),
+};
+---
+<BaseLayout
+  title="Engineering Blog: Browser Privacy & Local Tools | DOMScrub"
+  description="Deep-dive engineering guides by Gurseet Singh on pre-raster DOM PII redaction, HAR session scrubbing, lossless EXIF GPS removal, and PDF 1.4 pagination."
+  canonicalPath="/blog/"
+  ogType="website"
+  extraSchemas={[blogSchema]}
+>
+  <section class="tool-intro">
+    <div class="blog-kicker">
+      <span class="badge badge-cyan">Engineering Deep Dives</span>
+      <span class="badge badge-emerald">Zero Cloud Calls · Zero Dependencies</span>
+    </div>
+    <h1>DOMScrub Engineering &amp; Privacy Blog</h1>
+    <p>
+      Practical systems write-ups by <a href="/about/">Gurseet Singh</a> covering pre-raster browser geometry, national check-digit math, HTTP Archive forensics, binary image formats, and lossless PDF 1.4 pagination. Every algorithm discussed below ships as unminified MIT open-source code inside the DOMScrub monorepo.
+    </p>
+  </section>
+
+  <section class="section-block" aria-label="Published engineering articles">
+    <div class="blog-grid">
+      {posts.map((post) => (
+        <article class="card card-highlight blog-card">
+          <div>
+            <div class="card-meta-line">
+              <span>{post.category}</span>
+              <span class="blog-meta-dim">
+                <time datetime={post.datePublished}>{post.datePublished}</time> · {post.readingTime}
+              </span>
+            </div>
+            <h2 class="blog-card-title">
+              <a href={`/blog/${post.slug}/`}>{post.title}</a>
+            </h2>
+            <p class="blog-card-summary">{post.summary}</p>
+          </div>
+          <div class="blog-card-actions">
+            <a href={`/blog/${post.slug}/`} class="btn btn-primary btn-sm">Read Technical Guide</a>
+            <a href={post.toolHref} class="btn btn-secondary btn-sm">{post.toolLabel}</a>
+          </div>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <section class="section-block">
+    <div class="card">
+      <h2>Verify Every Claim Locally</h2>
+      <p>
+        Every utility referenced in these engineering notes runs directly in your browser under a strict <code>connect-src 'none'</code> Content Security Policy, or from your terminal via <code>npx domscrub</code> with tokenless GitHub Actions SLSA v1 OIDC provenance.
+      </p>
+      <div class="hero-actions" style="margin-top: 0.9rem;">
+        <a href="/docs/" class="btn btn-secondary btn-sm">SDK &amp; CLI Documentation</a>
+        <a href="https://github.com/gurseetsinghahuja/domscrub" class="btn btn-secondary btn-sm" rel="noopener noreferrer">Inspect MIT Monorepo</a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

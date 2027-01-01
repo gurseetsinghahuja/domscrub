@@ -1392,6 +1392,121 @@ tr:last-child td {
   font-size: 0.825rem;
 }
 
+/* Engineering Blog Index & Long-Form Technical Prose */
+.blog-kicker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.blog-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+}
+
+.blog-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.blog-meta-dim {
+  color: var(--text-muted);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.blog-card-title {
+  font-size: clamp(1.22rem, 2vw, 1.48rem);
+  line-height: 1.28;
+  margin-bottom: 0.55rem;
+}
+
+.blog-card-title a {
+  color: var(--text-primary);
+  text-decoration: none;
+}
+
+.blog-card-title a:hover {
+  color: var(--accent-text);
+  text-decoration: underline;
+}
+
+.blog-card-summary {
+  margin-bottom: 0;
+  max-width: 74ch;
+  text-wrap: pretty;
+}
+
+.blog-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.blog-article {
+  max-width: 76ch;
+  margin: 0 auto;
+}
+
+.blog-article-header {
+  padding-bottom: 1.25rem;
+  margin-bottom: 1.65rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.blog-breadcrumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-bottom: 0.7rem;
+}
+
+.blog-byline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.88rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.blog-prose p,
+.blog-prose li {
+  max-width: 70ch;
+  line-height: 1.7;
+  text-wrap: pretty;
+  overflow-wrap: break-word;
+}
+
+.blog-prose h2 {
+  margin-top: 2.2rem;
+  text-wrap: balance;
+}
+
+.blog-prose ul {
+  color: var(--text-secondary);
+  padding-left: 1.35rem;
+  margin: 0 0 1.2rem;
+}
+
+.blog-prose li {
+  margin-bottom: 0.55rem;
+}
+
+.blog-article-footer {
+  margin-top: 2.4rem;
+  padding-top: 1.35rem;
+  border-top: 1px solid var(--border-subtle);
+}
+
 /* Native 60fps View Transitions & Scroll-Driven Entry Reveals */
 @media (prefers-reduced-motion: no-preference) {
   @keyframes vt-fade-out {
