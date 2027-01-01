@@ -42,7 +42,7 @@
         <a href="#downloads" class="nav-link">Downloads &amp; Clipboard</a>
         <a href="#privacy" class="nav-link">Privacy &amp; About</a>
         <div class="version-note">
-          <div>DOMScrub v1.0.4 (MIT)</div>
+          <div>DOMScrub v1.0.5 (MIT)</div>
           <div>CSP locked: connect-src 'none'</div>
         </div>
       </nav>
@@ -113,6 +113,16 @@
                 <p>Redacts personal and work email addresses while ignoring @2x/@3x image asset names.</p>
               </div>
               <input id="catEmails" type="checkbox" class="switch" />
+            </label>
+
+            <div class="divider"></div>
+
+            <label class="row click-row">
+              <div class="row-info">
+                <strong>International phone numbers &amp; tel links</strong>
+                <p>Redacts ITU-T E.164 phone numbers (+91, +358, +44, +1, etc.), tel: links, and phone inputs on messaging apps and CRMs.</p>
+              </div>
+              <input id="catPhones" type="checkbox" class="switch" />
             </label>
 
             <div class="divider"></div>
@@ -260,6 +270,16 @@
                 <p>Prompt where to save each downloaded screenshot, scrubbed file, or PDF.</p>
               </div>
               <input id="optSaveAs" type="checkbox" class="switch" />
+            </label>
+
+            <div class="divider"></div>
+
+            <label class="row click-row">
+              <div class="row-info">
+                <strong>Auto-copy scrubbed captures to clipboard</strong>
+                <p>Automatically copy each capture (with Auto-PII redactions baked in) as a PNG so you can press Ctrl+V into AI chats or bug reports immediately.</p>
+              </div>
+              <input id="optAutoCopy" type="checkbox" class="switch" />
             </label>
 
             <div class="divider"></div>

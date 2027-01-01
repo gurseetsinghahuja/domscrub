@@ -42,6 +42,10 @@
 
   /** @type {object | null} */
   let session = null;
+  /** @type {Array<object>} */
+  let tempElementFixedOverlays = [];
+  /** @type {{ scrollEl: Element, cropToRect: { x: number, y: number, width: number, height: number } } | null} */
+  let pickedInnerScrollTarget = null;
 
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const waitFrames = (count = 2) =>
@@ -181,9 +185,44 @@
     };
   }
 
+  function buildInnerScrollState(bestEl, vh, cropToRect = null) {
+    const origRect = bestEl.getBoundingClientRect();
+    let clampedOverhang = false;
+    const origMaxHeight = bestEl.style.getPropertyValue('max-height');
+    const origMaxHeightPrio = bestEl.style.getPropertyPriority('max-height');
+    const origBoxSizing = bestEl.style.getPropertyValue('box-sizing');
+    const origBoxSizingPrio = bestEl.style.getPropertyPriority('box-sizing');
+
+    if (origRect.bottom > vh + 4 && origRect.top >= 0 && origRect.top < vh * 0.5) {
+      const fitH = Math.max(120, Math.floor(vh - Math.max(0, origRect.top)));
+      bestEl.style.setProperty('max-height', `${fitH}px`, 'important');
+      bestEl.style.setProperty('box-sizing', 'border-box', 'important');
+      clampedOverhang = true;
+    }
+
+    const meta = measureInnerScrollMeta(bestEl);
+    if (cropToRect) {
+      meta.cropToRect = cropToRect;
+    }
+
+    return {
+      element: bestEl,
+      origScrollTop: bestEl.scrollTop,
+      origScrollLeft: bestEl.scrollLeft,
+      clampedOverhang,
+      origMaxHeight,
+      origMaxHeightPrio,
+      origBoxSizing,
+      origBoxSizingPrio,
+      meta
+    };
+  }
+
   /**
    * Detect a dominant inner scrollable pane when the main window itself does not scroll
-   * (common in Gmail, Outlook Web, Slack, Notion, Linear, and React/Next.js dashboards).
+   * (common in Gmail, Outlook Web, WhatsApp Web, Slack, Notion, Linear, and React/Next.js dashboards).
+   * Prefers wide main content panes (>= 35% width) first so nav sidebars never hijack docs or open chats,
+   * and falls back to a tall primary list pane (>= 18% width / >= 200px) when no wide pane scrolls.
    */
   function detectInnerScrollContainer() {
     const dims = getDocDimensions();
@@ -193,30 +232,42 @@
 
     const vw = dims.clientWidth;
     const vh = dims.clientHeight;
-    const candidates = [];
 
-    walkAllElements(document.documentElement, (el) => {
-      if (el === document.documentElement || el === document.body) return;
-      const scrollDelta = el.scrollHeight - el.clientHeight;
-      if (scrollDelta <= 48) return;
+    const collectCandidates = (minRectW, minRectH, minVisW, minVisH) => {
+      const list = [];
+      walkAllElements(document.documentElement, (el) => {
+        if (el === document.documentElement || el === document.body) return;
+        const scrollDelta = el.scrollHeight - el.clientHeight;
+        if (scrollDelta <= 48) return;
 
-      const style = window.getComputedStyle(el);
-      const ovY = style.overflowY;
-      if (ovY !== 'auto' && ovY !== 'scroll' && ovY !== 'overlay') return;
-      if (style.display === 'none' || style.visibility === 'hidden') return;
+        const style = window.getComputedStyle(el);
+        const ovY = style.overflowY;
+        if (ovY !== 'auto' && ovY !== 'scroll' && ovY !== 'overlay') return;
+        if (style.display === 'none' || style.visibility === 'hidden') return;
 
-      const rect = el.getBoundingClientRect();
-      if (rect.width < vw * 0.35 || rect.height < vh * 0.30) return;
-      if (rect.right <= 0 || rect.bottom <= 0 || rect.left >= vw || rect.top >= vh) return;
+        const rect = el.getBoundingClientRect();
+        if (rect.width < minRectW || rect.height < minRectH) return;
+        if (rect.right <= 0 || rect.bottom <= 0 || rect.left >= vw || rect.top >= vh) return;
 
-      const visW = Math.min(vw, rect.right) - Math.max(0, rect.left);
-      const visH = Math.min(vh, rect.bottom) - Math.max(0, rect.top);
-      if (visW < vw * 0.32 || visH < vh * 0.28) return;
+        const visW = Math.min(vw, rect.right) - Math.max(0, rect.left);
+        const visH = Math.min(vh, rect.bottom) - Math.max(0, rect.top);
+        if (visW < minVisW || visH < minVisH) return;
 
-      const area = visW * visH;
-      const depthWeight = Math.min(8, Math.log2(2 + scrollDelta / Math.max(100, visH)));
-      candidates.push({ el, rect, area, scrollDelta, score: area * depthWeight });
-    });
+        const area = visW * visH;
+        const depthWeight = Math.min(8, Math.log2(2 + scrollDelta / Math.max(100, visH)));
+        list.push({ el, rect, area, scrollDelta, score: area * depthWeight });
+      });
+      return list;
+    };
+
+    // Pass 1: Wide main panes (>= 35% viewport width)
+    let candidates = collectCandidates(vw * 0.35, vh * 0.30, vw * 0.32, vh * 0.28);
+
+    // Pass 2: Narrow primary chat/feed list fallback (e.g. WhatsApp Web left chat list when no chat is open)
+    if (candidates.length === 0) {
+      const minNarrowW = Math.min(200, vw * 0.18);
+      candidates = collectCandidates(minNarrowW, vh * 0.45, minNarrowW, vh * 0.42);
+    }
 
     if (candidates.length === 0) return null;
 
@@ -247,32 +298,7 @@
       }
     }
 
-    const bestEl = chosen.el;
-    const origRect = bestEl.getBoundingClientRect();
-    let clampedOverhang = false;
-    const origMaxHeight = bestEl.style.getPropertyValue('max-height');
-    const origMaxHeightPrio = bestEl.style.getPropertyPriority('max-height');
-    const origBoxSizing = bestEl.style.getPropertyValue('box-sizing');
-    const origBoxSizingPrio = bestEl.style.getPropertyPriority('box-sizing');
-
-    if (origRect.bottom > vh + 4 && origRect.top >= 0 && origRect.top < vh * 0.5) {
-      const fitH = Math.max(120, Math.floor(vh - Math.max(0, origRect.top)));
-      bestEl.style.setProperty('max-height', `${fitH}px`, 'important');
-      bestEl.style.setProperty('box-sizing', 'border-box', 'important');
-      clampedOverhang = true;
-    }
-
-    return {
-      element: bestEl,
-      origScrollTop: bestEl.scrollTop,
-      origScrollLeft: bestEl.scrollLeft,
-      clampedOverhang,
-      origMaxHeight,
-      origMaxHeightPrio,
-      origBoxSizing,
-      origBoxSizingPrio,
-      meta: measureInnerScrollMeta(bestEl)
-    };
+    return buildInnerScrollState(chosen.el, vh, null);
   }
 
   function snapshotItemStyle(el, kind, zone, pos = '') {
@@ -867,7 +893,7 @@
     }
   }
 
-  function applyFixedVisibility(items, { isFirst, isLast, hideFixedAfterFirst }) {
+  function applyFixedVisibility(items, { isFirst, isLast, hideFixedAfterFirst, hideAllFixed = false }) {
     if (!hideFixedAfterFirst || !items || items.length === 0) return;
 
     for (const item of items) {
@@ -895,7 +921,9 @@
       }
 
       let shouldHide = false;
-      if (item.zone === 'top' || item.zone === 'side') {
+      if (hideAllFixed) {
+        shouldHide = true;
+      } else if (item.zone === 'top' || item.zone === 'side') {
         shouldHide = !isFirst;
       } else if (item.zone === 'bottom') {
         shouldHide = !isLast;
@@ -1353,7 +1381,60 @@
 
   /* ======================== DOM Element Picker ======================== */
 
-  function pickElement(piiCategories) {
+  function hasFixedOrStickyAncestor(el) {
+    let cur = el;
+    while (cur && cur.nodeType === 1 && cur !== document.documentElement) {
+      const pos = window.getComputedStyle(cur).position;
+      if (pos === 'fixed' || pos === 'sticky') return true;
+      cur = cur.parentElement;
+    }
+    return false;
+  }
+
+  function restoreTempElementOverlays() {
+    if (tempElementFixedOverlays.length === 0) return;
+    for (const item of tempElementFixedOverlays) {
+      if (item.modified) restoreItemStyle(item);
+    }
+    tempElementFixedOverlays = [];
+  }
+
+  function findScrollableForPickedElement(targetEl) {
+    if (!targetEl || targetEl.nodeType !== 1) return null;
+    if (targetEl === document.documentElement || targetEl === document.body) return null;
+
+    const isScrollableNode = (node) => {
+      if (!node || node.nodeType !== 1) return false;
+      if (node === document.documentElement || node === document.body) return false;
+      if (node.scrollHeight - node.clientHeight <= 32) return false;
+      const st = window.getComputedStyle(node);
+      if (st.display === 'none' || st.visibility === 'hidden') return false;
+      const ovY = st.overflowY;
+      return ovY === 'auto' || ovY === 'scroll' || ovY === 'overlay';
+    };
+
+    if (isScrollableNode(targetEl)) return targetEl;
+
+    const outerRect = targetEl.getBoundingClientRect();
+    if (outerRect.width < 80 || outerRect.height < 80) return null;
+
+    let bestChild = null;
+    let bestScore = 0;
+    walkAllElements(targetEl, (child) => {
+      if (child === targetEl || !isScrollableNode(child)) return;
+      const cr = child.getBoundingClientRect();
+      if (cr.width < outerRect.width * 0.72) return;
+      if (cr.height < Math.min(160, outerRect.height * 0.45)) return;
+      const score = cr.width * cr.height * Math.log2(2 + (child.scrollHeight - child.clientHeight));
+      if (score > bestScore) {
+        bestScore = score;
+        bestChild = child;
+      }
+    });
+    return bestChild;
+  }
+
+  function pickElement(piiCategories, hideFixed = true) {
     return new Promise((resolve) => {
       const highlight = markOwnElement(document.createElement('div'));
       highlight.id = `${OVERLAY_PREFIX}elem_highlight`;
@@ -1430,8 +1511,10 @@
         highlight.style.height = `${Math.min(window.innerHeight, r.height)}px`;
 
         label.style.display = 'block';
-        label.textContent = `${describeEl(el)}  ${Math.round(r.width)} x ${Math.round(r.height)}`;
-        label.style.left = `${Math.min(window.innerWidth - 180, Math.max(8, r.left))}px`;
+        const scrollChild = findScrollableForPickedElement(el);
+        const scrollSuffix = scrollChild ? ` [scrolls ${Math.round(scrollChild.scrollHeight)}px]` : '';
+        label.textContent = `${describeEl(el)}  ${Math.round(r.width)} x ${Math.round(r.height)}${scrollSuffix}`;
+        label.style.left = `${Math.min(window.innerWidth - 220, Math.max(8, r.left))}px`;
         label.style.top = `${r.top > 30 ? r.top - 26 : Math.min(window.innerHeight - 28, r.bottom + 6)}px`;
       };
 
@@ -1444,8 +1527,25 @@
         hint.remove();
       };
 
-      const finish = async (result) => {
+      const finish = async (result, pickedEl = null) => {
         cleanup();
+        restoreTempElementOverlays();
+        if (result && result.ok && result.fitsInViewport && hideFixed && !result.insideFixed && pickedEl) {
+          const targetBox = pickedEl.getBoundingClientRect();
+          const fixedCandidates = collectFixedAndStickyElements(null);
+          for (const item of fixedCandidates) {
+            if (!item.el || item.el === pickedEl || item.el.contains(pickedEl) || pickedEl.contains(item.el)) {
+              continue;
+            }
+            const fr = item.el.getBoundingClientRect();
+            if (rectsIntersect(fr, targetBox, 1)) {
+              item.el.style.setProperty('transition', 'none', 'important');
+              item.el.style.setProperty('visibility', 'hidden', 'important');
+              item.modified = true;
+              tempElementFixedOverlays.push(item);
+            }
+          }
+        }
         await waitFrames(2);
         if (result && result.ok && result.fitsInViewport) {
           const scan = runPiiScan(piiCategories);
@@ -1491,32 +1591,73 @@
         }
         const r = currentEl.getBoundingClientRect();
         const dims = getDocDimensions();
+        const usableW = Math.max(1, Math.min(dims.clientWidth, dims.innerWidth || dims.clientWidth));
+        const usableH = Math.max(1, Math.min(dims.clientHeight, dims.innerHeight || dims.clientHeight));
+        const insideFixed = hasFixedOrStickyAncestor(currentEl);
         const docRect = {
-          x: Math.max(0, Math.round(r.left + window.scrollX)),
-          y: Math.max(0, Math.round(r.top + window.scrollY)),
-          width: Math.max(1, Math.round(r.width)),
-          height: Math.max(1, Math.round(r.height))
+          x: Math.max(0, r.left + window.scrollX),
+          y: Math.max(0, r.top + window.scrollY),
+          width: Math.max(1, r.width),
+          height: Math.max(1, r.height)
         };
+        const scrollTargetEl = findScrollableForPickedElement(currentEl);
+        const clampedVpX = Math.max(0, Math.round(r.left));
+        const clampedVpY = Math.max(0, Math.round(r.top));
+        const viewportRect = {
+          x: clampedVpX,
+          y: clampedVpY,
+          width: Math.max(1, Math.min(usableW - clampedVpX, Math.round(r.width))),
+          height: Math.max(1, Math.min(usableH - clampedVpY, Math.round(r.height)))
+        };
+
+        if (scrollTargetEl) {
+          pickedInnerScrollTarget = {
+            scrollEl: scrollTargetEl,
+            cropToRect: viewportRect
+          };
+          finish(
+            {
+              ok: true,
+              docRect,
+              viewportRect,
+              fitsInViewport: false,
+              isInnerScrollElement: true,
+              insideFixed,
+              scrollX: window.scrollX,
+              scrollY: window.scrollY,
+              ...dims
+            },
+            currentEl
+          );
+          return;
+        }
+
+        pickedInnerScrollTarget = null;
         const fitsInViewport =
           r.left >= -1 &&
           r.top >= -1 &&
-          r.right <= dims.clientWidth + 1 &&
-          r.bottom <= dims.clientHeight + 1;
+          r.right <= usableW + 1 &&
+          r.bottom <= usableH + 1;
 
-        finish({
-          ok: true,
-          docRect,
-          viewportRect: {
-            x: Math.max(0, Math.round(r.left)),
-            y: Math.max(0, Math.round(r.top)),
-            width: Math.max(1, Math.round(r.width)),
-            height: Math.max(1, Math.round(r.height))
+        finish(
+          {
+            ok: true,
+            docRect,
+            viewportRect: {
+              x: Math.max(0, r.left),
+              y: Math.max(0, r.top),
+              width: Math.max(1, r.width),
+              height: Math.max(1, r.height)
+            },
+            fitsInViewport,
+            isInnerScrollElement: false,
+            insideFixed,
+            scrollX: window.scrollX,
+            scrollY: window.scrollY,
+            ...dims
           },
-          fitsInViewport,
-          scrollX: window.scrollX,
-          scrollY: window.scrollY,
-          ...dims
-        });
+          currentEl
+        );
       };
 
       window.addEventListener('mousemove', onMove, true);
@@ -1697,6 +1838,8 @@
   }
 
   function cleanupSession() {
+    restoreTempElementOverlays();
+    pickedInnerScrollTarget = null;
     document.documentElement?.removeAttribute('data-domscrub-capturing');
     if (!session) {
       removeProgressPill();
@@ -1788,14 +1931,28 @@
 
   async function prepareCapture({
     hideFixedAfterFirst = true,
+    hideAllFixed = false,
     allowInnerScroll = true,
+    usePickedInnerScroll = false,
     piiCategories = null
   }) {
+    const pickedTarget =
+      usePickedInnerScroll && pickedInnerScrollTarget?.scrollEl?.isConnected
+        ? pickedInnerScrollTarget
+        : null;
     cleanupSession();
 
     const origScrollX = window.scrollX;
     const origScrollY = window.scrollY;
-    const innerScroll = allowInnerScroll ? detectInnerScrollContainer() : null;
+    const innerScroll = pickedTarget
+      ? buildInnerScrollState(
+          pickedTarget.scrollEl,
+          getDocDimensions().clientHeight,
+          pickedTarget.cropToRect
+        )
+      : allowInnerScroll
+        ? detectInnerScrollContainer()
+        : null;
     const pausedVideos = pauseActiveVideos();
 
     const styleEl = markOwnElement(document.createElement('style'));
@@ -1837,6 +1994,9 @@
         if (innerScroll.element.scrollTop <= 1) break;
       }
       innerScroll.meta = measureInnerScrollMeta(innerScroll.element);
+      if (pickedTarget?.cropToRect) {
+        innerScroll.meta.cropToRect = pickedTarget.cropToRect;
+      }
     } else {
       window.scrollTo({ left: 0, top: 0, behavior: 'instant' });
       await waitFrames(3);
@@ -1862,6 +2022,14 @@
     } else {
       fixedItems = collectFixedAndStickyElements(null);
       neutralizeStickyItems(fixedItems, hideFixedAfterFirst);
+      if (hideAllFixed) {
+        applyFixedVisibility(fixedItems, {
+          isFirst: true,
+          isLast: false,
+          hideFixedAfterFirst,
+          hideAllFixed: true
+        });
+      }
       await waitFrames(2);
     }
 
@@ -1887,6 +2055,7 @@
       origScrollX,
       origScrollY,
       hideFixedAfterFirst,
+      hideAllFixed: Boolean(hideAllFixed),
       piiCategories,
       fixedItems,
       maskItems,
@@ -2177,11 +2346,12 @@
     applyFixedVisibility(session.fixedItems, {
       isFirst,
       isLast: actualIsLast,
-      hideFixedAfterFirst: session.hideFixedAfterFirst
+      hideFixedAfterFirst: session.hideFixedAfterFirst,
+      hideAllFixed: session.hideAllFixed
     });
 
     let framePiiItems = null;
-    if (!isFirst) {
+    if (!isFirst || session.hideAllFixed) {
       const incScan = runPiiScan(session.piiCategories, null, {
         frameIndex: Math.max(0, current - 1)
       });
@@ -2233,6 +2403,56 @@
     return { scrollX: window.scrollX, scrollY: window.scrollY };
   }
 
+  /* ======================== Skip-Studio Clipboard Writer & Toast ======================== */
+
+  function pngDataUrlToBlob(dataUrl) {
+    const commaIdx = typeof dataUrl === 'string' ? dataUrl.indexOf(',') : -1;
+    if (commaIdx < 0) throw new Error('Invalid PNG data URL');
+    const binary = atob(dataUrl.slice(commaIdx + 1));
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return new Blob([bytes], { type: 'image/png' });
+  }
+
+  function showClipboardToast(piiCount = 0) {
+    const existing = document.getElementById('__domscrub_copy_toast__');
+    if (existing) existing.remove();
+    const toast = markOwnElement(document.createElement('div'));
+    toast.id = '__domscrub_copy_toast__';
+    toast.style.cssText = [
+      'position: fixed',
+      'right: 18px',
+      'bottom: 18px',
+      'z-index: 2147483647',
+      'padding: 10px 14px',
+      'border-radius: 10px',
+      'background: rgba(15, 23, 42, 0.95)',
+      'color: #f8fafc',
+      'font: 600 13px/1.35 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+      'box-shadow: 0 10px 26px rgba(2, 6, 23, 0.42), 0 0 0 1px rgba(16, 185, 129, 0.38)',
+      'pointer-events: none',
+      'user-select: none'
+    ].join(';');
+    toast.textContent =
+      piiCount > 0
+        ? `DOMScrub: Auto-scrubbed ${piiCount} PII item${piiCount === 1 ? '' : 's'} & copied PNG to clipboard`
+        : 'DOMScrub: Copied screenshot PNG to clipboard';
+    (document.body || document.documentElement).appendChild(toast);
+    setTimeout(() => toast.remove(), 2200);
+  }
+
+  async function writePngDataUrlToClipboard(dataUrl, piiCount = 0) {
+    if (!navigator.clipboard?.write || typeof ClipboardItem === 'undefined') {
+      return { ok: false, error: 'Clipboard image API unavailable in this tab' };
+    }
+    const blob = pngDataUrlToBlob(dataUrl);
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+    showClipboardToast(piiCount);
+    return { ok: true };
+  }
+
   /* ======================== Message Router ======================== */
 
   chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
@@ -2247,7 +2467,8 @@
           ok: true,
           hasPiiEngine: Boolean(
             Object.prototype.hasOwnProperty.call(globalThis, '__DOMSCRUB_PII__') &&
-              typeof globalThis.__DOMSCRUB_PII__?.scanDomForPiiRects === 'function'
+              typeof globalThis.__DOMSCRUB_PII__?.scanDomForPiiRects === 'function' &&
+              typeof globalThis.__DOMSCRUB_PII__?.validatePhoneNumber === 'function'
           )
         });
         return false;
@@ -2274,7 +2495,7 @@
         return true;
 
       case 'DOMSCRUB_PICK_ELEMENT':
-        pickElement(msg.piiCategories).then(sendResponse);
+        pickElement(msg.piiCategories, msg.hideFixed !== false).then(sendResponse);
         return true;
 
       case 'DOMSCRUB_PREPARE_CAPTURE':
@@ -2307,6 +2528,12 @@
         cleanupSession();
         sendResponse({ ok: true });
         return false;
+
+      case 'DOMSCRUB_COPY_PNG_TO_CLIPBOARD':
+        writePngDataUrlToClipboard(msg.dataUrl, msg.piiCount || 0)
+          .then(sendResponse)
+          .catch((err) => sendResponse({ ok: false, error: String(err?.message || err) }));
+        return true;
 
       default:
         return false;

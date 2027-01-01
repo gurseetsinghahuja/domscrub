@@ -560,7 +560,11 @@ async function captureProtectedTabOrScreen(ephemeral = false) {
     nextUrl.searchParams.delete('private');
     history.replaceState(null, '', nextUrl);
     await loadCaptureById(id);
-    showToast('Captured protected tab cleanly.');
+    if ((currentSettings?.autoCopyClipboard ?? true) !== false) {
+      await runInitialAutoCopy();
+    } else {
+      showToast('Captured protected tab cleanly.');
+    }
   } catch (err) {
     if (err?.name !== 'AbortError' && err?.name !== 'NotAllowedError') {
       showToast(`Screen capture failed: ${err?.message || err}`, true);
@@ -1037,8 +1041,8 @@ async function triggerBlobDownload(blob, filename) {
   }
 }
 
-async function copyImageToClipboard() {
-  if (!currentRecord) return;
+async function copyImageToClipboard({ auto = false } = {}) {
+  if (!currentRecord) return false;
   try {
     const settings = currentSettings || (await loadSettings());
     let outCanvas = getExportCanvas();
@@ -1061,14 +1065,55 @@ async function copyImageToClipboard() {
 
     const blob = await canvasToBlobAsync(outCanvas, 'image/png');
     await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-    showToast(
-      resizedForLimit
-        ? 'Copied scrubbed image to clipboard (fitted under 25 MP).'
-        : 'Copied scrubbed image to clipboard.'
-    );
+    if (auto) {
+      const activeAutoCount = editor.getActiveAutoPiiIds().size;
+      const fitNote = resizedForLimit ? ' (fitted under 25 MP)' : '';
+      showToast(
+        activeAutoCount > 0
+          ? `Auto-Scrubbed ${activeAutoCount} PII item${activeAutoCount === 1 ? '' : 's'} & copied PNG to clipboard${fitNote}.`
+          : `Auto-copied PNG to clipboard${fitNote} (Ctrl+V ready).`
+      );
+    } else {
+      showToast(
+        resizedForLimit
+          ? 'Copied scrubbed image to clipboard (fitted under 25 MP).'
+          : 'Copied scrubbed image to clipboard.'
+      );
+    }
+    return true;
   } catch (err) {
-    showToast(`Clipboard copy failed: ${err?.message || err}`, true);
+    if (!auto) {
+      showToast(`Clipboard copy failed: ${err?.message || err}`, true);
+    }
+    return false;
   }
+}
+
+async function runInitialAutoCopy() {
+  if (!currentRecord || !navigator.clipboard?.write || typeof ClipboardItem === 'undefined') {
+    return;
+  }
+  if (document.hasFocus()) {
+    await copyImageToClipboard({ auto: true });
+    return;
+  }
+  await new Promise((resolve) => {
+    let settled = false;
+    const onFocus = async () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      await copyImageToClipboard({ auto: true });
+      resolve();
+    };
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      window.removeEventListener('focus', onFocus);
+      resolve();
+    }, 3500);
+    window.addEventListener('focus', onFocus, { once: true });
+  });
 }
 
 async function downloadImage(fmt = 'png') {
@@ -1102,7 +1147,7 @@ async function downloadImage(fmt = 'png') {
   }
 }
 
-btnCopy.addEventListener('click', copyImageToClipboard);
+btnCopy.addEventListener('click', () => copyImageToClipboard());
 btnDownloadPng.addEventListener('click', () => downloadImage(currentSettings?.imageFormat || 'png'));
 
 btnDownloadMenu.addEventListener('click', (e) => {
@@ -1522,6 +1567,13 @@ async function bootstrap() {
   const action = params.get('action');
   const tool = params.get('tool');
   const isPrivate = params.get('private') === '1';
+  const shouldAutoCopy = params.get('autocopy') === '1';
+
+  if (shouldAutoCopy) {
+    const cleanUrl = new URL(location.href);
+    cleanUrl.searchParams.delete('autocopy');
+    history.replaceState(null, '', cleanUrl);
+  }
 
   btnPickDisplayMedia.addEventListener('click', () => captureProtectedTabOrScreen(isPrivate));
 
@@ -1531,7 +1583,10 @@ async function bootstrap() {
   }
 
   if (id) {
-    await loadCaptureById(id);
+    const loaded = await loadCaptureById(id);
+    if (loaded && shouldAutoCopy) {
+      await runInitialAutoCopy();
+    }
   } else {
     const recent = await listCaptures(1);
     if (recent.length > 0) {

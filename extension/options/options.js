@@ -20,6 +20,7 @@ const catSecrets = document.getElementById('catSecrets');
 const catFinancial = document.getElementById('catFinancial');
 const catNationalId = document.getElementById('catNationalId');
 const catEmails = document.getElementById('catEmails');
+const catPhones = document.getElementById('catPhones');
 const catInputs = document.getElementById('catInputs');
 
 const formatBtns = Array.from(document.querySelectorAll('#formatSeg .seg-btn'));
@@ -32,6 +33,7 @@ const optPdfSmartBreaks = document.getElementById('optPdfSmartBreaks');
 const optPdfHeaderFooter = document.getElementById('optPdfHeaderFooter');
 const optDownloadDir = document.getElementById('optDownloadDir');
 const optSaveAs = document.getElementById('optSaveAs');
+const optAutoCopy = document.getElementById('optAutoCopy');
 const optAutoDownload = document.getElementById('optAutoDownload');
 const optFitClipboard = document.getElementById('optFitClipboard');
 const optIncognito = document.getElementById('optIncognito');
@@ -89,6 +91,7 @@ async function init() {
   catFinancial.checked = piiCategories.financial;
   catNationalId.checked = piiCategories.nationalId;
   catEmails.checked = piiCategories.emails;
+  if (catPhones) catPhones.checked = piiCategories.phones !== false;
   catInputs.checked = piiCategories.inputs;
 
   for (const btn of formatBtns) {
@@ -103,6 +106,7 @@ async function init() {
   optPdfHeaderFooter.checked = Boolean(s.pdfHeaderFooter);
   optDownloadDir.value = s.downloadDir || '';
   optSaveAs.checked = Boolean(s.saveAs);
+  if (optAutoCopy) optAutoCopy.checked = s.autoCopyClipboard !== false;
   optAutoDownload.checked = Boolean(s.autoDownload);
   optFitClipboard.checked = Boolean(s.fitClipboardLimit);
   optIncognito.checked = Boolean(s.incognitoMode);
@@ -131,6 +135,7 @@ bindCategory(catSecrets, 'secrets');
 bindCategory(catFinancial, 'financial');
 bindCategory(catNationalId, 'nationalId');
 bindCategory(catEmails, 'emails');
+if (catPhones) bindCategory(catPhones, 'phones');
 bindCategory(catInputs, 'inputs');
 
 for (const btn of formatBtns) {
@@ -161,6 +166,9 @@ optDownloadDir.addEventListener('keydown', (e) => {
 });
 
 optSaveAs.addEventListener('change', () => persist({ saveAs: optSaveAs.checked }));
+if (optAutoCopy) {
+  optAutoCopy.addEventListener('change', () => persist({ autoCopyClipboard: optAutoCopy.checked }));
+}
 optAutoDownload.addEventListener('change', () => persist({ autoDownload: optAutoDownload.checked }));
 optFitClipboard.addEventListener('change', () => persist({ fitClipboardLimit: optFitClipboard.checked }));
 optIncognito.addEventListener('change', () => persist({ incognitoMode: optIncognito.checked }));

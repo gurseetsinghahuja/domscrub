@@ -8,7 +8,12 @@
 
 import { saveCapture, listCaptures, deleteCapture } from '../lib/db.js';
 import { mapPiiRectsToImageAnnotations } from '../lib/pii-engine.js';
-import { joinDownloadPath, loadSettings, normalizePiiCategories } from '../lib/settings.js';
+import {
+  fitDimensionsToPixelLimit,
+  joinDownloadPath,
+  loadSettings,
+  normalizePiiCategories
+} from '../lib/settings.js';
 import { bakeRedactionsIntoBlob, stitchFrames } from '../lib/stitcher.js';
 import {
   buildFilename,
@@ -137,17 +142,41 @@ async function convertBlobFormat(pngBlob, format) {
   }
 }
 
+async function fitPngBlobForClipboard(pngBlob, fitClipboardLimit = true) {
+  if (!fitClipboardLimit) return pngBlob;
+  const bmp = await createImageBitmap(pngBlob);
+  try {
+    const fitted = fitDimensionsToPixelLimit(bmp.width, bmp.height, 25_000_000);
+    if (!fitted.wasResized) return pngBlob;
+    const canvas = new OffscreenCanvas(fitted.width, fitted.height);
+    const ctx = canvas.getContext('2d', { alpha: false });
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, fitted.width, fitted.height);
+    ctx.drawImage(bmp, 0, 0, fitted.width, fitted.height);
+    return await canvas.convertToBlob({ type: 'image/png' });
+  } finally {
+    bmp.close();
+  }
+}
+
 async function saveAndOpenViewer({
   tab,
   mode,
   stitched,
   incognitoMode = false,
+  autoCopyClipboard,
   frameCount = 1,
   autoScrubPii = true,
   detectedPii = [],
   piiScanMs = 0
 }) {
   const settings = await loadSettings();
+  const shouldAutoCopy =
+    autoCopyClipboard !== undefined
+      ? Boolean(autoCopyClipboard)
+      : settings.autoCopyClipboard !== false;
   const id = createId();
   const createdAt = Date.now();
   const initialAnnotations = autoScrubPii && detectedPii.length > 0 ? structuredClone(detectedPii) : [];
@@ -188,6 +217,21 @@ async function saveAndOpenViewer({
       initialAnnotations.length > 0
         ? await bakeRedactionsIntoBlob(stitched.blob, initialAnnotations)
         : stitched.blob;
+    let autoCopied = false;
+    if (shouldAutoCopy && tab?.id != null) {
+      try {
+        const clipBlob = await fitPngBlobForClipboard(safePng, settings.fitClipboardLimit !== false);
+        const clipDataUrl = await blobToDataUrl(clipBlob);
+        const clipRes = await chrome.tabs.sendMessage(tab.id, {
+          type: 'DOMSCRUB_COPY_PNG_TO_CLIPBOARD',
+          dataUrl: clipDataUrl,
+          piiCount: initialAnnotations.length
+        });
+        autoCopied = Boolean(clipRes?.ok);
+      } catch {
+        // Non-fatal if tab navigated or restricted clipboard write
+      }
+    }
     const { blob: outBlob, ext } = await convertBlobFormat(safePng, settings.imageFormat);
     const baseName = buildFilename({
       url: record.url,
@@ -212,10 +256,17 @@ async function saveAndOpenViewer({
     await setBadge('OK', '#10b981');
     if (activeCapture) activeCapture.keepOkBadge = true;
     setTimeout(() => setBadge(''), 1800);
-    return { ok: true, id, autoDownloaded: true, piiCount: initialAnnotations.length };
+    return {
+      ok: true,
+      id,
+      autoDownloaded: true,
+      autoCopied,
+      piiCount: initialAnnotations.length
+    };
   }
 
-  const viewerUrl = chrome.runtime.getURL(`viewer/viewer.html?id=${encodeURIComponent(id)}`);
+  const autoCopyParam = shouldAutoCopy ? '&autocopy=1' : '';
+  const viewerUrl = chrome.runtime.getURL(`viewer/viewer.html?id=${encodeURIComponent(id)}${autoCopyParam}`);
   await chrome.tabs.create({
     url: viewerUrl,
     windowId: tab.windowId,
@@ -223,20 +274,22 @@ async function saveAndOpenViewer({
     active: true
   });
 
-  return { ok: true, id, piiCount: detectedPii.length };
+  return { ok: true, id, autoCopyQueued: shouldAutoCopy, piiCount: detectedPii.length };
 }
 
 async function captureScrollableRange(tab, options) {
   const {
     hideFixedAfterFirst = true,
+    hideAllFixed = false,
     cropDocRect = null,
     allowInnerScroll = true,
+    usePickedInnerScroll = false,
     piiCategories = null
   } = options;
 
   const prep = await chrome.tabs.sendMessage(tab.id, {
     type: 'DOMSCRUB_PREPARE_CAPTURE',
-    options: { hideFixedAfterFirst, allowInnerScroll, piiCategories }
+    options: { hideFixedAfterFirst, hideAllFixed, allowInnerScroll, usePickedInnerScroll, piiCategories }
   });
 
   if (!prep || !prep.ok) {
@@ -412,25 +465,32 @@ async function captureScrollableRange(tab, options) {
       };
     }
 
-    const startX = cropDocRect ? Math.max(0, cropDocRect.x) : 0;
+    const prepUsableW = Math.max(120, Math.min(prep.clientWidth, prep.innerWidth || prep.clientWidth));
+    const prepUsableH = Math.max(120, Math.min(prep.clientHeight, prep.innerHeight || prep.clientHeight));
+
+    const startX = cropDocRect ? Math.max(0, Math.floor(cropDocRect.x)) : 0;
     const endX = cropDocRect
-      ? Math.min(prep.totalWidth, cropDocRect.x + cropDocRect.width)
+      ? Math.min(prep.totalWidth, Math.ceil(cropDocRect.x + cropDocRect.width))
       : prep.totalWidth <= prep.innerWidth + 2
-        ? prep.clientWidth
+        ? prepUsableW
         : prep.totalWidth;
 
-    const startY = cropDocRect ? Math.max(0, cropDocRect.y) : 0;
+    const startY = cropDocRect ? Math.max(0, Math.floor(cropDocRect.y)) : 0;
     let endY = cropDocRect
-      ? Math.min(prep.totalHeight, cropDocRect.y + cropDocRect.height)
+      ? Math.min(prep.totalHeight, Math.ceil(cropDocRect.y + cropDocRect.height))
       : prep.totalHeight;
 
-    const stepX = Math.max(120, prep.clientWidth);
+    const stepX = prepUsableW;
     const targetsX = [];
     for (let x = startX; x < endX; x += stepX) {
       targetsX.push(x);
       if (targetsX.length >= 8) break;
     }
     if (targetsX.length === 0) targetsX.push(startX);
+
+    const isMultiRow = endY - startY > prepUsableH + 2;
+    const seamOverlap = isMultiRow ? Math.min(36, Math.max(20, Math.floor(prepUsableH * 0.045))) : 0;
+    const rowStepEst = Math.max(80, prepUsableH - seamOverlap);
 
     let stepNum = 0;
     let maxReachedBottomY = 0;
@@ -446,7 +506,7 @@ async function captureScrollableRange(tab, options) {
           throw new Error('Capture stopped because the tab was switched or closed.');
         }
 
-        const estRows = Math.max(1, Math.ceil((endY - startY) / Math.max(120, prep.clientHeight)));
+        const estRows = Math.max(1, 1 + Math.ceil(Math.max(0, endY - startY - prepUsableH) / rowStepEst));
         const estTotal = Math.max(stepNum + 1, targetsX.length * estRows);
 
         if (stepNum > 0) {
@@ -465,7 +525,7 @@ async function captureScrollableRange(tab, options) {
         await setBadge(`${stepNum}/${estTotal}`);
 
         const isFirst = cx === 0 && rowIdx === 0;
-        const isLast = nextY + prep.clientHeight >= endY - 2;
+        const isLast = nextY + prepUsableH >= endY - 2;
 
         const stepRes = await chrome.tabs.sendMessage(tab.id, {
           type: 'DOMSCRUB_SCROLL_FRAME',
@@ -478,7 +538,7 @@ async function captureScrollableRange(tab, options) {
         });
 
         if (stepRes?.cancelled) return { cancelled: true };
-        appendIncrementalPii(stepRes?.piiItems);
+        appendIncrementalPii(stepRes?.piiItems, frames.length);
 
         if (rowIdx > 0 && Math.abs(stepRes.scrollY - lastActualY) < 2) {
           break;
@@ -503,28 +563,38 @@ async function captureScrollableRange(tab, options) {
         rowIdx++;
 
         if (!cropDocRect && stepRes.totalHeight > endY) {
-          endY = Math.min(stepRes.totalHeight, prep.totalHeight + prep.clientHeight * 3);
+          endY = Math.min(stepRes.totalHeight, prep.totalHeight + prepUsableH * 3);
         }
 
-        const coveredBottom = capturedY + stepRes.clientHeight;
+        const frameUsableH = Math.max(1, Math.min(stepRes.clientHeight, stepRes.innerHeight || stepRes.clientHeight));
+        const coveredBottom = capturedY + frameUsableH;
         maxReachedBottomY = Math.max(maxReachedBottomY, coveredBottom);
 
         if (coveredBottom >= endY - 1) {
           break;
         }
-        nextY = coveredBottom;
+        nextY = Math.max(capturedY + 40, coveredBottom - seamOverlap);
       }
     }
 
     const finalTotalHeight = cropDocRect
       ? Math.max(prep.totalHeight, endY)
-      : Math.max(prep.clientHeight, Math.min(Math.max(prep.totalHeight, endY), maxReachedBottomY || endY));
+      : Math.max(prepUsableH, Math.min(Math.max(prep.totalHeight, endY), maxReachedBottomY || endY));
 
     const stitched = await stitchFrames(frames, {
       totalWidth: Math.max(prep.totalWidth, endX),
       totalHeight: finalTotalHeight,
       cropDocRect
     });
+
+    if (Array.isArray(stitched.frameYShiftsCss)) {
+      for (const it of mergedPiiItems) {
+        if (!it.inInnerScroll && typeof it._frameIdx === 'number' && it._frameIdx > 0) {
+          const corr = stitched.frameYShiftsCss[it._frameIdx] || 0;
+          if (corr !== 0) it.docY += corr;
+        }
+      }
+    }
     return {
       ok: true,
       stitched,
@@ -545,6 +615,7 @@ async function runCapture({
   delaySec = 0,
   hideFixedAfterFirst,
   incognitoMode,
+  autoCopyClipboard,
   autoScrubPii,
   piiCategories,
   autoScrubStyle
@@ -556,6 +627,8 @@ async function runCapture({
   const saved = await loadSettings();
   const useHideFixed = hideFixedAfterFirst ?? saved.hideFixedAfterFirst;
   const useIncognito = incognitoMode ?? saved.incognitoMode;
+  const useAutoCopy =
+    autoCopyClipboard !== undefined ? Boolean(autoCopyClipboard) : saved.autoCopyClipboard !== false;
   const useAutoScrub = autoScrubPii ?? saved.autoScrubPii;
   const useCategories = normalizePiiCategories(piiCategories || saved.piiCategories);
   const useStyle = autoScrubStyle || saved.autoScrubStyle || 'pixelate';
@@ -632,6 +705,7 @@ async function runCapture({
         mode,
         stitched,
         incognitoMode: useIncognito,
+        autoCopyClipboard: useAutoCopy,
         frameCount: 1,
         autoScrubPii: useAutoScrub,
         detectedPii,
@@ -683,6 +757,7 @@ async function runCapture({
         mode,
         stitched,
         incognitoMode: useIncognito,
+        autoCopyClipboard: useAutoCopy,
         frameCount: 1,
         autoScrubPii: useAutoScrub,
         detectedPii,
@@ -694,15 +769,24 @@ async function runCapture({
     if (mode === 'element') {
       const picked = await chrome.tabs.sendMessage(tab.id, {
         type: 'DOMSCRUB_PICK_ELEMENT',
-        piiCategories: useCategories
+        piiCategories: useCategories,
+        hideFixed: useHideFixed
       });
       if (!picked || picked.cancelled || activeCapture.cancelled) {
+        await chrome.tabs.sendMessage(tab.id, { type: 'DOMSCRUB_CLEANUP' }).catch(() => {});
         return { ok: false, cancelled: true };
       }
 
       if (picked.fitsInViewport) {
         await setBadge('...', '#2563eb');
-        const blob = await captureVisibleTabPaced(tab.windowId);
+        let blob;
+        try {
+          blob = await captureVisibleTabPaced(tab.windowId);
+        } finally {
+          await chrome.tabs.sendMessage(tab.id, { type: 'DOMSCRUB_CLEANUP' }).catch(() => {});
+        }
+        const fitUsableW = Math.max(1, Math.min(picked.clientWidth, picked.innerWidth || picked.clientWidth));
+        const fitUsableH = Math.max(1, Math.min(picked.clientHeight, picked.innerHeight || picked.clientHeight));
         const stitched = await stitchFrames(
           [
             {
@@ -711,13 +795,13 @@ async function runCapture({
               scrollY: 0,
               innerWidth: picked.innerWidth,
               innerHeight: picked.innerHeight,
-              clientWidth: picked.clientWidth,
-              clientHeight: picked.clientHeight
+              clientWidth: fitUsableW,
+              clientHeight: fitUsableH
             }
           ],
           {
-            totalWidth: picked.clientWidth,
-            totalHeight: picked.clientHeight,
+            totalWidth: fitUsableW,
+            totalHeight: fitUsableH,
             cropDocRect: picked.viewportRect
           }
         );
@@ -736,6 +820,7 @@ async function runCapture({
           mode,
           stitched,
           incognitoMode: useIncognito,
+          autoCopyClipboard: useAutoCopy,
           frameCount: 1,
           autoScrubPii: useAutoScrub,
           detectedPii,
@@ -743,8 +828,44 @@ async function runCapture({
         });
       }
 
+      if (picked.isInnerScrollElement) {
+        const res = await captureScrollableRange(tab, {
+          hideFixedAfterFirst: useHideFixed,
+          hideAllFixed: false,
+          cropDocRect: null,
+          allowInnerScroll: true,
+          usePickedInnerScroll: true,
+          piiCategories: useCategories
+        });
+        if (res.cancelled) return { ok: false, cancelled: true };
+        const detectedPii = mapPiiRectsToImageAnnotations(res.piiItems || [], {
+          mode: 'full',
+          outputScale: res.stitched.outputScale,
+          outputScaleX: res.stitched.outputScaleX,
+          outputScaleY: res.stitched.outputScaleY,
+          outWidth: res.stitched.width,
+          outHeight: res.stitched.height,
+          cssHeight: res.stitched.cssHeight,
+          clientHeight: res.clientHeight,
+          innerScroll: res.innerScroll,
+          redactStyle: useStyle
+        });
+        return await saveAndOpenViewer({
+          tab,
+          mode,
+          stitched: res.stitched,
+          incognitoMode: useIncognito,
+          autoCopyClipboard: useAutoCopy,
+          frameCount: res.frameCount,
+          autoScrubPii: useAutoScrub,
+          detectedPii,
+          piiScanMs: res.piiElapsedMs
+        });
+      }
+
       const res = await captureScrollableRange(tab, {
         hideFixedAfterFirst: useHideFixed,
+        hideAllFixed: Boolean(useHideFixed && !picked.insideFixed),
         cropDocRect: picked.docRect,
         allowInnerScroll: false,
         piiCategories: useCategories
@@ -767,6 +888,7 @@ async function runCapture({
         mode,
         stitched: res.stitched,
         incognitoMode: useIncognito,
+        autoCopyClipboard: useAutoCopy,
         frameCount: res.frameCount,
         autoScrubPii: useAutoScrub,
         detectedPii,
@@ -801,6 +923,7 @@ async function runCapture({
       mode: 'full',
       stitched: res.stitched,
       incognitoMode: useIncognito,
+      autoCopyClipboard: useAutoCopy,
       frameCount: res.frameCount,
       autoScrubPii: useAutoScrub,
       detectedPii,
@@ -860,6 +983,7 @@ chrome.commands.onCommand.addListener(async (command) => {
       delaySec: 0,
       hideFixedAfterFirst: stored.hideFixedAfterFirst,
       incognitoMode: stored.incognitoMode,
+      autoCopyClipboard: stored.autoCopyClipboard !== false,
       autoScrubPii: stored.autoScrubPii,
       piiCategories: stored.piiCategories,
       autoScrubStyle: stored.autoScrubStyle
@@ -870,6 +994,7 @@ chrome.commands.onCommand.addListener(async (command) => {
       delaySec: 0,
       hideFixedAfterFirst: stored.hideFixedAfterFirst,
       incognitoMode: stored.incognitoMode,
+      autoCopyClipboard: stored.autoCopyClipboard !== false,
       autoScrubPii: stored.autoScrubPii,
       piiCategories: stored.piiCategories,
       autoScrubStyle: stored.autoScrubStyle

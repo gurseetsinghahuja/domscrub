@@ -57,6 +57,7 @@ import {
   validateJwt,
   validateLuhn,
   validatePaymentCard,
+  validatePhoneNumber,
   validateSwedishPersonnummer,
   validateUkNhsNumber,
   validateUsSsn
@@ -705,7 +706,7 @@ test('16. stripImageMetadata detects and removes PNG eXIf GPS (0x8825) & tEXt ch
 
 /* ==================== 4. Settings, Utilities, Stitcher & Smart PDF 1.4 Tests ==================== */
 
-test('17. DEFAULT_SETTINGS enables Auto-Scrub PII offline by default with all 5 categories active', () => {
+test('17. DEFAULT_SETTINGS enables Auto-Scrub PII offline by default with all 6 categories active', () => {
   assert.equal(DEFAULT_SETTINGS.autoScrubPii, true);
   assert.equal(DEFAULT_SETTINGS.autoScrubStyle, 'pixelate');
   const norm = normalizePiiCategories({ emails: false });
@@ -714,6 +715,7 @@ test('17. DEFAULT_SETTINGS enables Auto-Scrub PII offline by default with all 5 
     financial: true,
     nationalId: true,
     emails: false,
+    phones: true,
     inputs: true
   });
 });
@@ -1990,6 +1992,150 @@ test('43. v1.0.4 security hardening: HTTP/2 :path & residual sweep, .env secret 
     /catch\s*\(err\)\s*\{\s*lastScrubbedArtifact\s*=\s*null;\s*scrubberResultCard\.classList\.add\('hidden'\);/.test(viewerSrc),
     'viewer.js must clear lastScrubbedArtifact and hide scrubberResultCard on error'
   );
+});
+
+test('44. Fractional Windows 125% DPI stitching eliminates 1px white seam gaps and hides fixed headers on Frame 0 of Element captures', () => {
+  // Exact 125% fractional DPI geometry reproduced from dogfooded Element & Full-Page captures:
+  // innerHeight = 729, clientHeight = 730 (1px CSS discrepancy), bitmapHeight = 912 (912 / 729 = 1.2510288).
+  const elemFrames = [
+    { scrollX: 0, scrollY: 320, innerWidth: 1009, innerHeight: 729, clientWidth: 1010, clientHeight: 730, bitmapWidth: 1261, bitmapHeight: 912 },
+    { scrollX: 0, scrollY: 1017, innerWidth: 1009, innerHeight: 729, clientWidth: 1010, clientHeight: 730, bitmapWidth: 1261, bitmapHeight: 912 }
+  ];
+  const elemPlan = computeStitchPlan(elemFrames, {
+    totalWidth: 1010,
+    totalHeight: 2050,
+    cropDocRect: { x: 180, y: 320, width: 657, height: 1395 }
+  });
+
+  assert.equal(elemPlan.ops.length, 2);
+  for (const op of elemPlan.ops) {
+    assert.ok(op.sy + op.sh <= 912.01, `Tile source bottom ${op.sy + op.sh} must never exceed 912px bitmapHeight`);
+  }
+  const tile0EndY = Math.round(elemPlan.ops[0].dy + elemPlan.ops[0].dh);
+  const tile1StartY = Math.round(elemPlan.ops[1].dy);
+  const tile1EndY = Math.round(elemPlan.ops[1].dy + elemPlan.ops[1].dh);
+  assert.equal(tile0EndY, 912, 'Frame 0 usable slice must match exact 912px bitmap height without 913px overflow');
+  assert.equal(tile1StartY, tile0EndY, 'Consecutive vertical tiles must telescope with zero 1px white seam gap');
+  assert.equal(tile1EndY, elemPlan.outHeight, 'Final tile must reach exact canvas outHeight with zero trailing white row');
+
+  // Single-frame crop extending to clientHeight (730) when innerHeight is 729 clamps cleanly to usableH (729)
+  const singleCropPlan = computeStitchPlan(
+    [{ scrollX: 0, scrollY: 0, innerWidth: 1009, innerHeight: 729, clientWidth: 1010, clientHeight: 730, bitmapWidth: 1261, bitmapHeight: 912 }],
+    { totalWidth: 1010, totalHeight: 730, cropDocRect: { x: 100, y: 100, width: 500, height: 630 } }
+  );
+  assert.equal(Math.round(singleCropPlan.ops[0].dy + singleCropPlan.ops[0].dh), singleCropPlan.outHeight);
+
+  const capSrc = fs.readFileSync(path.join(ROOT, 'content', 'capture.js'), 'utf8');
+  const swSrc = fs.readFileSync(path.join(ROOT, 'background', 'service-worker.js'), 'utf8');
+  const stitchSrc = fs.readFileSync(path.join(ROOT, 'lib', 'stitcher.js'), 'utf8');
+  assert.ok(capSrc.includes('hideAllFixed') && capSrc.includes('tempElementFixedOverlays'), 'capture.js must hide external fixed headers across all Element capture frames');
+  assert.ok(swSrc.includes('hideAllFixed: Boolean(useHideFixed && !picked.insideFixed)'), 'service-worker.js must enable hideAllFixed for tall non-fixed Element captures');
+  assert.ok(stitchSrc.includes('refineWindowSeamOffsets'), 'stitcher.js must refine overlapping window-scroll seams via alignSeamStrip');
+});
+
+test('45. Auto-copy scrubbed captures to clipboard works across Popup, Options, Studio, and Skip-Studio with zero extra permissions', () => {
+  assert.equal(DEFAULT_SETTINGS.autoCopyClipboard, true, 'autoCopyClipboard must be enabled by default');
+
+  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
+  assert.deepEqual(
+    [...manifest.permissions].sort(),
+    ['activeTab', 'downloads', 'scripting', 'storage', 'unlimitedStorage'],
+    'Auto-copy must not add any new permissions to manifest.json'
+  );
+
+  const popupHtml = fs.readFileSync(path.join(ROOT, 'popup', 'popup.html'), 'utf8');
+  const popupJs = fs.readFileSync(path.join(ROOT, 'popup', 'popup.js'), 'utf8');
+  const optionsHtml = fs.readFileSync(path.join(ROOT, 'options', 'options.html'), 'utf8');
+  const optionsJs = fs.readFileSync(path.join(ROOT, 'options', 'options.js'), 'utf8');
+  const swJs = fs.readFileSync(path.join(ROOT, 'background', 'service-worker.js'), 'utf8');
+  const capJs = fs.readFileSync(path.join(ROOT, 'content', 'capture.js'), 'utf8');
+  const viewerJs = fs.readFileSync(path.join(ROOT, 'viewer', 'viewer.js'), 'utf8');
+
+  assert.ok(popupHtml.includes('id="optAutoCopy"'), 'Popup must expose #optAutoCopy switch');
+  assert.ok(popupJs.includes('autoCopyClipboard'), 'Popup must persist and forward autoCopyClipboard');
+  assert.ok(optionsHtml.includes('id="optAutoCopy"'), 'Options must expose #optAutoCopy switch');
+  assert.ok(optionsJs.includes('autoCopyClipboard'), 'Options must persist autoCopyClipboard');
+  assert.ok(
+    swJs.includes('DOMSCRUB_COPY_PNG_TO_CLIPBOARD') && swJs.includes('&autocopy=1'),
+    'Service worker must support both skip-Studio clipboard copy and Studio autocopy=1 parameter'
+  );
+  assert.ok(
+    capJs.includes('DOMSCRUB_COPY_PNG_TO_CLIPBOARD') && capJs.includes('pngDataUrlToBlob'),
+    'Content script must write scrubbed PNG to clipboard without using fetch()'
+  );
+  assert.ok(
+    viewerJs.includes('runInitialAutoCopy') && viewerJs.includes("cleanUrl.searchParams.delete('autocopy')"),
+    'Studio must run initial auto-copy on focus and strip autocopy query param so reload never overwrites clipboard'
+  );
+});
+
+test('46. ITU-T E.164 international phone validator (including WhatsApp BiDi/NBSP), narrow-pane scroll fallback, and cropped scrollable Element capture', () => {
+  assert.equal(validatePhoneNumber('+91 96461 79463'), true, 'Indian +91 mobile number must match');
+  assert.equal(validatePhoneNumber('\u202A+91\u00A098147\u00A030011\u202C'), true, 'WhatsApp BiDi + NBSP phone must match');
+  assert.equal(validatePhoneNumber('+358 40 123 4567'), true, 'Finnish +358 mobile number must match');
+  assert.equal(validatePhoneNumber('+44 (0) 7700 900123'), true, 'UK +44 (0) trunk format must match');
+  assert.equal(validatePhoneNumber('+1 (415) 555-0199'), true, 'NANP +1 formatted phone must match');
+
+  assert.equal(validatePhoneNumber('2027-01-01'), false, 'ISO calendar date must not match phone');
+  assert.equal(validatePhoneNumber('+02:00'), false, 'Timezone offset must not match phone');
+  assert.equal(validatePhoneNumber('+1 2027'), false, 'Short math/year token must not match phone');
+  assert.equal(validatePhoneNumber('+999 123 456 789'), false, 'Unassigned ITU calling code +999 must fail');
+  assert.equal(validatePhoneNumber('96461 79463'), false, 'Bare domestic digits without + must not false-positive');
+
+  const chatListSample = 'Chat 1: \u202A+91\u00A096461\u00A079463\u202C at 15:08 | Chat 2: +358 40 123 4567';
+  const matches = scanTextForPii(chatListSample);
+  assert.equal(matches.length, 2, 'Must extract both international phone numbers while ignoring 15:08 timestamp');
+  assert.ok(matches.every((m) => m.category === 'phones' && m.type === 'phone_number'));
+
+  const phonesDisabled = scanTextForPii(chatListSample, { categories: { phones: false } });
+  assert.equal(phonesDisabled.length, 0, 'Phones category toggle must disable phone detection cleanly');
+
+  // Verify ReDoS safety on 150 KB adversarial '+' digit streams
+  const t0 = performance.now();
+  scanTextForPii('+91 1234 '.repeat(16000));
+  assert.ok(performance.now() - t0 < 200, 'Phone scanner must stay linear O(N) on 150 KB input');
+
+  // Verify cropped scrollable Element stitch plan (e.g. picking left 400px WhatsApp #side column on a 1440px viewport)
+  const sidebarFrames = [
+    { scrollX: 0, scrollY: 0, innerWidth: 1440, innerHeight: 900, clientWidth: 1440, clientHeight: 900, bitmapWidth: 1440, bitmapHeight: 900 },
+    { scrollX: 0, scrollY: 700, innerWidth: 1440, innerHeight: 900, clientWidth: 1440, clientHeight: 900, bitmapWidth: 1440, bitmapHeight: 900 }
+  ];
+  const sidebarPlan = computeStitchPlan(sidebarFrames, {
+    totalWidth: 1440,
+    totalHeight: 900,
+    innerScroll: {
+      rect: { x: 64, y: 120, width: 396, height: 780 },
+      cropToRect: { x: 64, y: 0, width: 396, height: 900 },
+      scrollHeight: 1480,
+      clientHeight: 780
+    }
+  });
+  assert.equal(sidebarPlan.outWidth, 396, 'Cropped scrollable Element must crop out unrelated right-hand pane');
+  assert.equal(sidebarPlan.outHeight, 1600, 'Cropped scrollable Element must include 120px header + 1480px scrolled list');
+
+  // Verify PII coordinates inside cropped scrollable Element align 1:1 and exclude right-hand pane PII
+  const mappedSidebarPii = mapPiiRectsToImageAnnotations(
+    [
+      { vpX: 120, vpY: 200, docX: 120, docY: 920, w: 140, h: 18, inInnerScroll: true, category: 'phones', type: 'phone_number', label: 'Phone Number', masked: '+91••••011' },
+      { vpX: 900, vpY: 300, docX: 900, docY: 300, w: 140, h: 18, inInnerScroll: false, category: 'emails', type: 'email', label: 'Email Address', masked: 'a•••@b.com' }
+    ],
+    {
+      mode: 'full',
+      outputScale: 1,
+      outWidth: sidebarPlan.outWidth,
+      outHeight: sidebarPlan.outHeight,
+      cssHeight: sidebarPlan.cssHeight,
+      clientHeight: 900,
+      innerScroll: {
+        rect: { x: 64, y: 120, width: 396, height: 780 },
+        cropToRect: { x: 64, y: 0, width: 396, height: 900 },
+        scrollHeight: 1480
+      }
+    }
+  );
+  assert.equal(mappedSidebarPii.length, 1, 'Right-hand pane PII outside cropToRect must be excluded');
+  assert.ok(mappedSidebarPii[0].x >= 48 && mappedSidebarPii[0].x <= 60, 'Phone X coordinate must offset by baseX=64');
+  assert.ok(mappedSidebarPii[0].y >= 914 && mappedSidebarPii[0].y <= 922, 'Phone Y coordinate must align to scrolled row');
 });
 
 console.log(`\nSummary: ${passed} passed, ${failed} failed.\n`);

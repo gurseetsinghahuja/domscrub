@@ -92,8 +92,18 @@ export function computeStitchPlan(framesMeta, metrics, options = {}) {
 
     const effectiveScrollHeight = Math.max(rect.height, coveredInnerY || rect.height);
     const extraH = Math.max(0, effectiveScrollHeight - rect.height);
-    const cssWidth = first.clientWidth;
-    const cssHeight = first.clientHeight + extraH;
+    const cropBox = metrics.innerScroll.cropToRect || null;
+    const baseX = cropBox ? Math.max(0, Math.min(rect.x, Math.floor(cropBox.x))) : 0;
+    const baseY = cropBox ? Math.max(0, Math.min(rect.y, Math.floor(cropBox.y))) : 0;
+    const rightLimit = cropBox
+      ? Math.min(first.clientWidth, Math.max(rect.x + rect.width, Math.ceil(cropBox.x + cropBox.width)))
+      : first.clientWidth;
+    const bottomLimit = cropBox
+      ? Math.min(first.clientHeight, Math.max(rect.y + rect.height, Math.ceil(cropBox.y + cropBox.height)))
+      : first.clientHeight;
+    const baseShellH = Math.max(1, bottomLimit - baseY);
+    const cssWidth = Math.max(1, rightLimit - baseX);
+    const cssHeight = Math.max(1, baseShellH + extraH);
     const { outputScale, outputScaleX, outputScaleY, outWidth, outHeight, wasScaled } = sizeFor(
       cssWidth,
       cssHeight
@@ -103,36 +113,37 @@ export function computeStitchPlan(framesMeta, metrics, options = {}) {
     ops.push({
       kind: 'inner-base',
       frameIndex: 0,
-      sx: 0,
-      sy: 0,
-      sw: first.clientWidth * scaleX,
-      sh: first.clientHeight * scaleY,
+      sx: baseX * scaleX,
+      sy: baseY * scaleY,
+      sw: cssWidth * scaleX,
+      sh: baseShellH * scaleY,
       dx: 0,
       dy: 0,
-      dw: first.clientWidth * outputScaleX,
-      dh: first.clientHeight * outputScaleY
+      dw: cssWidth * outputScaleX,
+      dh: baseShellH * outputScaleY
     });
 
     if (extraH > 0) {
       const sampleRowCssY = Math.max(0, Math.min(first.clientHeight - 2, rect.y + rect.height - 2));
-      if (rect.x > 0) {
+      const leftW = rect.x - baseX;
+      if (leftW > 0) {
         ops.push({
           kind: 'inner-side-left',
           frameIndex: 0,
-          sx: 0,
+          sx: baseX * scaleX,
           sy: sampleRowCssY * scaleY,
-          sw: rect.x * scaleX,
+          sw: leftW * scaleX,
           sh: Math.max(1, scaleY),
           dx: 0,
-          dy: (rect.y + rect.height) * outputScaleY,
-          dw: rect.x * outputScaleX,
+          dy: (rect.y - baseY + rect.height) * outputScaleY,
+          dw: leftW * outputScaleX,
           dh: extraH * outputScaleY,
           sampleMinSy: rect.y * scaleY,
           sampleMaxSy: (rect.y + rect.height - 1) * scaleY
         });
       }
       const rightStart = rect.x + rect.width;
-      const rightW = first.clientWidth - rightStart;
+      const rightW = rightLimit - rightStart;
       if (rightW > 0) {
         ops.push({
           kind: 'inner-side-right',
@@ -141,8 +152,8 @@ export function computeStitchPlan(framesMeta, metrics, options = {}) {
           sy: sampleRowCssY * scaleY,
           sw: rightW * scaleX,
           sh: Math.max(1, scaleY),
-          dx: rightStart * outputScaleX,
-          dy: (rect.y + rect.height) * outputScaleY,
+          dx: (rightStart - baseX) * outputScaleX,
+          dy: (rect.y - baseY + rect.height) * outputScaleY,
           dw: rightW * outputScaleX,
           dh: extraH * outputScaleY,
           sampleMinSy: rect.y * scaleY,
@@ -159,15 +170,15 @@ export function computeStitchPlan(framesMeta, metrics, options = {}) {
         sy: (rect.y + s.offsetInContainer) * s.fScaleY,
         sw: rect.width * s.fScaleX,
         sh: s.sliceH * s.fScaleY,
-        dx: rect.x * outputScaleX,
-        dy: (rect.y + s.sliceStart) * outputScaleY,
+        dx: (rect.x - baseX) * outputScaleX,
+        dy: (rect.y - baseY + s.sliceStart) * outputScaleY,
         dw: rect.width * outputScaleX,
         dh: s.sliceH * outputScaleY
       });
     }
 
     const bottomChromeStart = rect.y + rect.height;
-    const bottomChromeH = first.clientHeight - bottomChromeStart;
+    const bottomChromeH = bottomLimit - bottomChromeStart;
     if (bottomChromeH > 0) {
       const lastIdx = framesMeta.length - 1;
       const last = framesMeta[lastIdx];
@@ -176,13 +187,13 @@ export function computeStitchPlan(framesMeta, metrics, options = {}) {
       ops.push({
         kind: 'inner-bottom',
         frameIndex: lastIdx,
-        sx: 0,
+        sx: baseX * lScaleX,
         sy: bottomChromeStart * lScaleY,
-        sw: last.clientWidth * lScaleX,
+        sw: cssWidth * lScaleX,
         sh: bottomChromeH * lScaleY,
         dx: 0,
-        dy: (rect.y + effectiveScrollHeight) * outputScaleY,
-        dw: last.clientWidth * outputScaleX,
+        dy: (rect.y - baseY + effectiveScrollHeight) * outputScaleY,
+        dw: cssWidth * outputScaleX,
         dh: bottomChromeH * outputScaleY
       });
     }
@@ -192,8 +203,8 @@ export function computeStitchPlan(framesMeta, metrics, options = {}) {
       outHeight,
       cssWidth,
       cssHeight,
-      regionX: 0,
-      regionY: 0,
+      regionX: baseX,
+      regionY: baseY,
       outputScale,
       outputScaleX,
       outputScaleY,
@@ -205,17 +216,26 @@ export function computeStitchPlan(framesMeta, metrics, options = {}) {
   }
 
   const crop = metrics.cropDocRect || null;
+  const firstUsableW = Math.max(1, Math.min(first.clientWidth, first.innerWidth || first.clientWidth));
+  const firstUsableH = Math.max(1, Math.min(first.clientHeight, first.innerHeight || first.clientHeight));
+  const maxCoveredFrameRight = framesMeta.reduce(
+    (maxX, f) =>
+      Math.max(maxX, f.scrollX + Math.max(1, Math.min(f.clientWidth, f.innerWidth || f.clientWidth))),
+    firstUsableW
+  );
   const maxCoveredFrameBottom = framesMeta.reduce(
-    (maxY, f) => Math.max(maxY, f.scrollY + f.clientHeight),
-    first.clientHeight
+    (maxY, f) =>
+      Math.max(maxY, f.scrollY + Math.max(1, Math.min(f.clientHeight, f.innerHeight || f.clientHeight))),
+    firstUsableH
   );
   const rawCssWidth =
     metrics.totalWidth <= first.innerWidth + 2
-      ? first.clientWidth
-      : Math.max(metrics.totalWidth, first.clientWidth);
-  const rawCssHeight = crop
-    ? Math.max(metrics.totalHeight, first.clientHeight)
-    : Math.max(first.clientHeight, Math.min(Math.max(metrics.totalHeight, first.clientHeight), maxCoveredFrameBottom));
+      ? firstUsableW
+      : Math.max(firstUsableW, Math.min(Math.max(metrics.totalWidth, firstUsableW), maxCoveredFrameRight));
+  const rawCssHeight = Math.max(
+    firstUsableH,
+    Math.min(Math.max(metrics.totalHeight, firstUsableH), maxCoveredFrameBottom)
+  );
 
   const regionX = crop ? Math.max(0, crop.x) : 0;
   const regionY = crop ? Math.max(0, crop.y) : 0;
@@ -247,11 +267,13 @@ export function computeStitchPlan(framesMeta, metrics, options = {}) {
     for (const { f, idx } of colFrames) {
       const fScaleX = f.bitmapWidth / Math.max(1, f.innerWidth);
       const fScaleY = f.bitmapHeight / Math.max(1, f.innerHeight);
+      const usableW = Math.max(1, Math.min(f.clientWidth, f.innerWidth || f.clientWidth));
+      const usableH = Math.max(1, Math.min(f.clientHeight, f.innerHeight || f.clientHeight));
 
       const frameLeft = f.scrollX;
-      const frameRight = f.scrollX + f.clientWidth;
+      const frameRight = f.scrollX + usableW;
       const frameTop = f.scrollY;
-      const frameBottom = f.scrollY + f.clientHeight;
+      const frameBottom = f.scrollY + usableH;
 
       const sliceLeft = Math.max(frameLeft, coveredRightX, regionX);
       const sliceRight = Math.min(frameRight, regionX + cssWidth);
@@ -546,6 +568,98 @@ function refineInnerSeamOffsets(bitmaps, framesMeta, metrics) {
   return { framesMeta: refined, frameYShiftsCss };
 }
 
+/**
+ * Refine standard window-scroll (Full Page and tall Element) scrollY coordinates across overlapping
+ * vertical frames using alignSeamStrip so fractional Windows DPI scaling (125% / 150%) never pinches
+ * or shifts text lines at frame boundaries.
+ */
+function refineWindowSeamOffsets(bitmaps, framesMeta, metrics) {
+  const frameYShiftsCss = new Array(framesMeta.length).fill(0);
+  if (metrics.innerScroll?.rect || framesMeta.length < 2) {
+    return { framesMeta, frameYShiftsCss };
+  }
+
+  const crop = metrics.cropDocRect || null;
+  const refined = framesMeta.map((f) => ({ ...f }));
+  let cumShiftCss = 0;
+
+  for (let i = 1; i < refined.length; i++) {
+    const prev = refined[i - 1];
+    const curr = refined[i];
+    if (curr.scrollX !== prev.scrollX) {
+      cumShiftCss = 0;
+      continue;
+    }
+
+    curr.scrollY += cumShiftCss;
+    frameYShiftsCss[i] = cumShiftCss;
+
+    const prevBmp = bitmaps[i - 1];
+    const currBmp = bitmaps[i];
+    const pScaleX = prevBmp.width / Math.max(1, prev.innerWidth);
+    const pScaleY = prevBmp.height / Math.max(1, prev.innerHeight);
+    const cScaleY = currBmp.height / Math.max(1, curr.innerHeight);
+    if (Math.abs(pScaleY - cScaleY) > 0.05) continue;
+
+    const prevUsableW = Math.max(1, Math.min(prev.clientWidth, prev.innerWidth || prev.clientWidth));
+    const prevUsableH = Math.max(1, Math.min(prev.clientHeight, prev.innerHeight || prev.clientHeight));
+    const currUsableH = Math.max(1, Math.min(curr.clientHeight, curr.innerHeight || curr.clientHeight));
+
+    const deltaCss = curr.scrollY - prev.scrollY;
+    const overlapCss = prevUsableH - deltaCss;
+    const bandCssH = 16;
+    if (overlapCss < bandCssH + 4 || overlapCss > currUsableH - 8) continue;
+
+    const xLeftCss = crop
+      ? Math.max(0, crop.x - prev.scrollX + crop.width * 0.08)
+      : prevUsableW * 0.1;
+    const xWidthCss = crop
+      ? Math.min(prevUsableW - xLeftCss, crop.width * 0.84)
+      : prevUsableW * 0.8;
+    if (xWidthCss < 24) continue;
+
+    const sx = Math.max(0, Math.round(xLeftCss * pScaleX));
+    const sw = Math.max(16, Math.min(prevBmp.width - sx, Math.round(xWidthCss * pScaleX)));
+    const bandH = Math.max(8, Math.round(bandCssH * pScaleY));
+    const maxShiftPx = Math.max(4, Math.round(12 * cScaleY));
+
+    const prevBotDeviceY = Math.min(prevBmp.height - 2, Math.round(prevUsableH * pScaleY) - 2);
+    const prevSy = prevBotDeviceY - bandH;
+    const prevSampleBottomCss = prevBotDeviceY / pScaleY;
+    const currExpectedBottomCss = prevSampleBottomCss - deltaCss;
+    const currExpectedSy = Math.round(currExpectedBottomCss * cScaleY) - bandH;
+    const searchSy = currExpectedSy - maxShiftPx;
+    const searchH = bandH + maxShiftPx * 2;
+
+    if (prevSy < 2 || prevSy + bandH > prevBmp.height - 1) continue;
+    if (searchSy < 2 || searchSy + searchH > currBmp.height - 1) continue;
+
+    try {
+      const tCanvas = new OffscreenCanvas(sw, bandH);
+      const tCtx = tCanvas.getContext('2d', { willReadFrequently: true });
+      tCtx.drawImage(prevBmp, sx, prevSy, sw, bandH, 0, 0, sw, bandH);
+      const tData = tCtx.getImageData(0, 0, sw, bandH).data;
+
+      const sCanvas = new OffscreenCanvas(sw, searchH);
+      const sCtx = sCanvas.getContext('2d', { willReadFrequently: true });
+      sCtx.drawImage(currBmp, sx, searchSy, sw, searchH, 0, 0, sw, searchH);
+      const sData = sCtx.getImageData(0, 0, sw, searchH).data;
+
+      const res = alignSeamStrip(tData, sData, sw, bandH, maxShiftPx);
+      if (res.matched && res.shiftPx !== 0) {
+        const corrCss = -res.shiftPx / cScaleY;
+        curr.scrollY += corrCss;
+        cumShiftCss += corrCss;
+        frameYShiftsCss[i] = cumShiftCss;
+      }
+    } catch {
+      // Keep reported scrollY if OffscreenCanvas readback fails
+    }
+  }
+
+  return { framesMeta: refined, frameYShiftsCss };
+}
+
 function drawPlanOps(ctx, bitmaps, ops, sidebarCache, offsetY = 0, bandHeight = Infinity) {
   const bandTop = offsetY;
   const bandBottom = offsetY + bandHeight;
@@ -597,9 +711,13 @@ function drawPlanOps(ctx, bitmaps, ops, sidebarCache, offsetY = 0, bandHeight = 
       const sy = Math.max(0, Math.min(bmp.height - 1, Math.round(op.sy)));
       const sw = Math.max(1, Math.min(bmp.width - sx, destW));
       const sh = Math.max(1, Math.min(bmp.height - sy, destH));
-      ctx.drawImage(bmp, sx, sy, sw, sh, destX, destY, sw, sh);
+      ctx.drawImage(bmp, sx, sy, sw, sh, destX, destY, destW, destH);
     } else {
-      ctx.drawImage(bmp, op.sx, op.sy, op.sw, op.sh, destX, destY, destW, destH);
+      const safeSx = Math.max(0, Math.min(bmp.width - 1, op.sx));
+      const safeSy = Math.max(0, Math.min(bmp.height - 1, op.sy));
+      const safeSw = Math.max(1, Math.min(bmp.width - safeSx, op.sw));
+      const safeSh = Math.max(1, Math.min(bmp.height - safeSy, op.sh));
+      ctx.drawImage(bmp, safeSx, safeSy, safeSw, safeSh, destX, destY, destW, destH);
     }
   }
 }
@@ -627,7 +745,9 @@ export async function stitchFrames(frames, metrics) {
       bitmapHeight: bitmaps[i].height
     }));
 
-    const { framesMeta, frameYShiftsCss } = refineInnerSeamOffsets(bitmaps, rawFramesMeta, metrics);
+    const { framesMeta, frameYShiftsCss } = metrics.innerScroll?.rect
+      ? refineInnerSeamOffsets(bitmaps, rawFramesMeta, metrics)
+      : refineWindowSeamOffsets(bitmaps, rawFramesMeta, metrics);
     const plan = computeStitchPlan(framesMeta, metrics);
     const sidebarCache = new Map();
 

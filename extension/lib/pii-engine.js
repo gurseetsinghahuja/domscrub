@@ -26,6 +26,7 @@ export const {
   validateJwt,
   validateApiKey,
   validateEmail,
+  validatePhoneNumber,
   maskDetectedValue,
   scanTextForPii,
   sanitizeMetadataText,

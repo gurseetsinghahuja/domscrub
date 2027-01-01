@@ -66,8 +66,40 @@
     financial: true,
     nationalId: true,
     emails: true,
+    phones: true,
     inputs: true
   });
+
+  // Official ITU-T E.164 assigned country calling codes (prefix-free 1, 2, and 3 digit table)
+  const ITU_CALLING_CODES = Object.freeze(
+    new Set([
+      '1', '7',
+      '20', '27', '30', '31', '32', '33', '34', '36', '39',
+      '40', '41', '43', '44', '45', '46', '47', '48', '49',
+      '51', '52', '53', '54', '55', '56', '57', '58',
+      '60', '61', '62', '63', '64', '65', '66',
+      '81', '82', '84', '86',
+      '90', '91', '92', '93', '94', '95', '98',
+      '211', '212', '213', '216', '218',
+      '220', '221', '222', '223', '224', '225', '226', '227', '228', '229',
+      '230', '231', '232', '233', '234', '235', '236', '237', '238', '239',
+      '240', '241', '242', '243', '244', '245', '246', '247', '248', '249',
+      '250', '251', '252', '253', '254', '255', '256', '257', '258',
+      '260', '261', '262', '263', '264', '265', '266', '267', '268', '269',
+      '290', '291', '297', '298', '299',
+      '350', '351', '352', '353', '354', '355', '356', '357', '358', '359',
+      '370', '371', '372', '373', '374', '375', '376', '377', '378', '380', '381', '382', '383', '385', '386', '387', '389',
+      '420', '421', '423',
+      '500', '501', '502', '503', '504', '505', '506', '507', '508', '509',
+      '590', '591', '592', '593', '594', '595', '596', '597', '598', '599',
+      '670', '672', '673', '674', '675', '676', '677', '678', '679',
+      '680', '681', '682', '683', '685', '686', '687', '688', '689', '690', '691', '692',
+      '850', '852', '853', '855', '856', '880', '886',
+      '960', '961', '962', '963', '964', '965', '966', '967', '968',
+      '970', '971', '972', '973', '974', '975', '976', '977',
+      '992', '993', '994', '995', '996', '998'
+    ])
+  );
 
   /* ======================== 2. Calendar & Checksum Helpers ======================== */
 
@@ -442,16 +474,72 @@
     return true;
   }
 
+  /**
+   * ITU-T E.164 international phone number validator (+CountryCode + subscriber digits).
+   * Supports Unicode BiDi wrappers and NBSP separators used by WhatsApp Web, Telegram, and CRMs,
+   * while requiring an explicit '+' and official ITU country calling code to prevent false positives
+   * on dates, order IDs, timestamps, or prices.
+   */
+  function validatePhoneNumber(raw) {
+    if (!raw || typeof raw !== 'string') return false;
+    const cleaned = raw.replace(/[\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, '').trim();
+    if (!cleaned.startsWith('+')) return false;
+    if (!/^\+[0-9\s\u00A0\u202F.()-]+$/.test(cleaned)) return false;
+    if (cleaned.includes('--') || cleaned.includes('..')) return false;
+
+    let openCount = 0;
+    for (let i = 0; i < cleaned.length; i++) {
+      if (cleaned[i] === '(') openCount++;
+      else if (cleaned[i] === ')') {
+        openCount--;
+        if (openCount < 0) return false;
+      }
+    }
+    if (openCount !== 0) return false;
+
+    // Normalize optional European trunk prefix '(0)' immediately after the country code
+    const withoutTrunkZero = cleaned.replace(/^(\+\d{1,3}[\s\u00A0\u202F.-]*)\(0\)/, '$1');
+    const digits = withoutTrunkZero.replace(/\D+/g, '');
+    if (digits.length < 9 || digits.length > 15) return false;
+
+    let cc = null;
+    for (const len of [1, 2, 3]) {
+      const prefix = digits.slice(0, len);
+      if (ITU_CALLING_CODES.has(prefix)) {
+        cc = prefix;
+        break;
+      }
+    }
+    if (!cc) return false;
+
+    const subscriber = digits.slice(cc.length);
+    if (subscriber.length < 7 || subscriber.length > 13 || hasAllIdenticalChars(subscriber)) {
+      return false;
+    }
+
+    // Strict country length rules for high-volume prefixes
+    if (cc === '1') {
+      if (subscriber.length !== 10 || subscriber[0] < '2' || subscriber[3] < '2') return false;
+    } else if (cc === '91') {
+      if (subscriber.length !== 10 || subscriber[0] === '0') return false;
+    }
+
+    return true;
+  }
+
   /* ======================== 3. Safe Preview Masking ======================== */
 
   function maskDetectedValue(val, category) {
-    const s = String(val || '').trim();
+    const s = String(val || '').replace(/[\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, '').trim();
     if (s.length <= 6) return '••••••';
     if (category === 'emails') {
       const atIdx = s.indexOf('@');
       if (atIdx > 0) {
         return `${s[0]}•••${s.slice(atIdx)}`;
       }
+    }
+    if (category === 'phones') {
+      return `${s.slice(0, 4)}•••••${s.slice(-3)}`;
     }
     return `${s.slice(0, 4)}••••${s.slice(-2)}`;
   }
@@ -649,6 +737,19 @@
       }
     }
 
+    // 5. International ITU-T E.164 Phone Numbers (+CountryCode + subscriber digits, linear O(N) scan)
+    if (cats.phones) {
+      const phoneRx =
+        /(?<![0-9A-Za-z+\-.])\+[1-9]\d{0,3}(?:(?:[\s\u00A0\u202F.-]?\(\d{1,5}\)|[\s\u00A0\u202F.-]\d{1,12}){1,5}|\d{6,14})(?![0-9A-Za-z:])/g;
+      let pm;
+      while ((pm = phoneRx.exec(text)) !== null) {
+        if (overlapsClaimedSpan(pm.index, pm.index + pm[0].length)) continue;
+        if (validatePhoneNumber(pm[0])) {
+          pushCandidate(pm.index, pm.index + pm[0].length, pm[0], 'phones', 'phone_number', 'Phone Number', 78);
+        }
+      }
+    }
+
     if (candidates.length <= 1) return candidates;
 
     // Deduplicate overlapping matches: prefer higher priority or longer span
@@ -773,6 +874,18 @@
           type: 'sensitive_input',
           label: 'Sensitive Input',
           masked: '••••••••'
+        };
+      }
+    }
+
+    if (categories.phones !== false && val.length >= 6) {
+      const ac = String(el.getAttribute?.('autocomplete') || el.autocomplete || '').toLowerCase().trim();
+      if ((inputType === 'tel' || ac === 'tel' || ac.startsWith('tel-')) && /\d{5,}/.test(val.replace(/\D+/g, ''))) {
+        return {
+          category: 'phones',
+          type: 'phone_input',
+          label: 'Phone Field',
+          masked: maskDetectedValue(val, 'phones')
         };
       }
     }
@@ -981,6 +1094,30 @@
                     );
                   }
                 }
+              }
+            }
+          }
+        }
+
+        // Detect clickable tel: links (even when visible text omits '+' country prefix)
+        if (tag === 'A' && categories.phones !== false && typeof node.getAttribute === 'function') {
+          const href = String(node.getAttribute('href') || '').trim();
+          if (/^tel:/i.test(href)) {
+            const telDigits = href.slice(4).replace(/\D+/g, '');
+            const visDigits = String(node.textContent || '').replace(/\D+/g, '');
+            if (telDigits.length >= 6 && visDigits.length >= 5) {
+              const posCtx = getPositionContext(node);
+              if (!posCtx.hidden && typeof node.getBoundingClientRect === 'function') {
+                pushBox(
+                  node.getBoundingClientRect(),
+                  {
+                    category: 'phones',
+                    type: 'phone_number',
+                    label: 'Phone Link',
+                    masked: maskDetectedValue(node.textContent || href.slice(4), 'phones')
+                  },
+                  posCtx
+                );
               }
             }
           }
@@ -1308,7 +1445,26 @@
           }
         }
 
-        if (ctx.docCrop) {
+        if (ctx.innerScroll && ctx.innerScroll.cropToRect && ctx.innerScroll.rect) {
+          const cb = ctx.innerScroll.cropToRect;
+          const ir = ctx.innerScroll.rect;
+          const baseX = Math.max(0, Math.min(ir.x, Math.floor(cb.x)));
+          const baseY = Math.max(0, Math.min(ir.y, Math.floor(cb.y)));
+          const rightLimit = Math.max(ir.x + ir.width, Math.ceil(cb.x + cb.width));
+          const bottomLimit = Math.max(ir.y + ir.height, Math.ceil(cb.y + cb.height));
+          if (!it.inInnerScroll) {
+            if (
+              it.vpX + it.w <= baseX + 2 ||
+              it.vpX >= rightLimit - 2 ||
+              it.vpY + it.h <= baseY + 2 ||
+              it.vpY >= bottomLimit - 2
+            ) {
+              continue;
+            }
+          }
+          cssX -= baseX;
+          cssY -= baseY;
+        } else if (ctx.docCrop) {
           cssX -= ctx.docCrop.x;
           cssY -= ctx.docCrop.y;
         }
@@ -1379,6 +1535,7 @@
     validateJwt,
     validateApiKey,
     validateEmail,
+    validatePhoneNumber,
     maskDetectedValue,
     scanTextForPii,
     sanitizeMetadataText,

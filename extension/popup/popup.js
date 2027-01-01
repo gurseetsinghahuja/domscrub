@@ -25,6 +25,7 @@ const optAutoScrub = document.getElementById('optAutoScrub');
 const piiCatRow = document.getElementById('piiCatRow');
 const catChips = Array.from(document.querySelectorAll('.cat-chip'));
 
+const optAutoCopy = document.getElementById('optAutoCopy');
 const optHideFixed = document.getElementById('optHideFixed');
 const optIncognito = document.getElementById('optIncognito');
 const statusBanner = document.getElementById('statusBanner');
@@ -36,6 +37,23 @@ let selectedDelay = 0;
 let currentTab = null;
 let piiCategories = { ...DEFAULT_PII_CATEGORIES };
 let autoScrubStyle = 'pixelate';
+let autoDownloadEnabled = false;
+let currentImageFormat = 'png';
+
+function syncFullButtonSubtitle() {
+  if (!fullBtnSub) return;
+  const copyOn = optAutoCopy ? optAutoCopy.checked : true;
+  if (autoDownloadEnabled) {
+    const fmt = (currentImageFormat || 'png').toUpperCase();
+    fullBtnSub.textContent = copyOn
+      ? `Auto-saves ${fmt} & copies scrubbed PNG`
+      : `Auto-saves scrubbed ${fmt} directly`;
+    return;
+  }
+  fullBtnSub.textContent = copyOn
+    ? 'Scrolls, auto-redacts PII & copies PNG'
+    : 'Scrolls, stitches & auto-redacts PII';
+}
 
 function showBanner(text, type = 'error') {
   statusBanner.textContent = text;
@@ -83,16 +101,16 @@ async function init() {
   const prefs = await loadSettings();
   applyTheme(resolveStudioTheme(prefs.studioTheme));
   updateDelayUI(prefs.delaySec);
+  if (optAutoCopy) optAutoCopy.checked = prefs.autoCopyClipboard !== false;
   optHideFixed.checked = Boolean(prefs.hideFixedAfterFirst);
   optIncognito.checked = Boolean(prefs.incognitoMode);
   optAutoScrub.checked = prefs.autoScrubPii !== false;
   piiCategories = normalizePiiCategories(prefs.piiCategories);
   autoScrubStyle = prefs.autoScrubStyle || 'pixelate';
+  autoDownloadEnabled = Boolean(prefs.autoDownload);
+  currentImageFormat = prefs.imageFormat || 'png';
   renderCategoryChips();
-
-  if (prefs.autoDownload) {
-    fullBtnSub.textContent = `Auto-saves scrubbed ${(prefs.imageFormat || 'png').toUpperCase()} directly`;
-  }
+  syncFullButtonSubtitle();
 
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   currentTab = tab || null;
@@ -170,6 +188,7 @@ async function triggerCapture(mode) {
     delaySec: mode === 'area' || mode === 'element' ? 0 : selectedDelay,
     hideFixedAfterFirst: optHideFixed.checked,
     incognitoMode: optIncognito.checked,
+    autoCopyClipboard: optAutoCopy ? optAutoCopy.checked : true,
     autoScrubPii: optAutoScrub.checked,
     piiCategories,
     autoScrubStyle
@@ -198,6 +217,13 @@ for (const chip of catChips) {
     piiCategories = { ...piiCategories, [key]: !piiCategories[key] };
     renderCategoryChips();
     saveSettings({ piiCategories });
+  });
+}
+
+if (optAutoCopy) {
+  optAutoCopy.addEventListener('change', () => {
+    syncFullButtonSubtitle();
+    saveSettings({ autoCopyClipboard: optAutoCopy.checked });
   });
 }
 

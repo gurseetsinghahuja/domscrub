@@ -8,6 +8,7 @@ export const DEFAULT_PII_CATEGORIES = {
   financial: true,
   nationalId: true,
   emails: true,
+  phones: true,
   inputs: true
 };
 
@@ -27,6 +28,7 @@ export const DEFAULT_SETTINGS = {
   downloadDir: '', // e.g. 'DOMScrub' or 'screenshots/redacted'
   saveAs: false,
   autoDownload: false,
+  autoCopyClipboard: true, // Auto-copy scrubbed PNG to clipboard right after capture
   fitClipboardLimit: true, // Fit clipboard copies under 25,000,000 px (Docs / Notion / GitHub safe)
 
   // PDF defaults (remembered between Studio & Options)
@@ -74,6 +76,7 @@ export function normalizePiiCategories(raw) {
     financial: raw.financial !== false,
     nationalId: raw.nationalId !== false,
     emails: raw.emails !== false,
+    phones: raw.phones !== false,
     inputs: raw.inputs !== false
   };
 }
